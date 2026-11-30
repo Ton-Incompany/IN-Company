@@ -92,7 +92,7 @@ dialog input[type=checkbox]{width:auto}
 html,body{max-width:100%;overflow-x:hidden}.item,.ag,.dt,.cgrid>*,.ed>*{min-width:0}
 .hd{flex-wrap:wrap}.hd strong{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
 .cols{grid-template-columns:minmax(0,1fr) 250px}.cols>*{min-width:0}@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)!important}}
-.cgrid .w2,.ed .w2{grid-column:1/-1}
+.cgrid .w2,.ed .w2{grid-column:1/-1}.dt .cts h4{display:none}
 .cgrid label,.ed label{display:flex;flex-direction:column;gap:4px;min-width:0}.cgrid input,.cgrid select,.cgrid textarea,.ed input,.ed select{width:100%;box-sizing:border-box;margin:0}.cgrid textarea{font-family:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card,transparent);color:inherit}
 .ag .li.cp{display:block;padding:8px 10px}.ag .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:14px}
 .ed{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -269,18 +269,19 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 30/11/2026 · 23h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 0h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
 <script>
-var STATUS=["Nova empresa","Em follow-up","Em conversa","Reunião agendada","Em orçamento","Concluída","Encerrado sem sucesso"];
+var STATUS=["Nova empresa","Em follow-up","Em conversa","Reunião agendada","Pré-venda","Ação na empresa","Em orçamento","Concluída","Encerrado sem sucesso"];
+var STMAP={novas:"Nova empresa",conversa:"Em conversa",reuniao:"Reunião agendada",prevenda:"Pré-venda",acaoemp:"Ação na empresa",orcamento:"Em orçamento",vendas:"Concluída"};
 var MIG={"Novo":"Nova empresa","Em cadência":"Em follow-up","Encerrado":"Encerrado sem sucesso"};
 function norm(){items.forEach(function(it){if(it.fr&&it.fr.fonte){it.canal=it.fr.fonte;delete it.fr.fonte;}if(MIG[it.status])it.status=MIG[it.status];if(it.fr===undefined&&(it.franqueado||it.sap))it.fr={nome:it.franqueado||"",sap:it.sap||""};});}
 var CANAIS=["LinkedIn","WhatsApp","Indicação","Visita","RLopes","Prospecção Franqueado","Prospecção Ton"];
 var FUCANAIS=["LinkedIn","E-mail","Ligação","WhatsApp","Reunião","Visita"];
 var INTERVALO={"Em conversa":3,"Em orçamento":2};
-var TABS=[["followup","Follow-up"],["agenda","Agendadas"],["novas","Novas empresas"],["conversa","Em conversa"],["reuniao","Reunião agendada"],["orcamento","Em orçamento"],["vendas","Vendas concluídas"],["todas","Todas"]];
+var TABS=[["followup","Follow-up"],["agenda","Agendadas"],["novas","Novas empresas"],["conversa","Em conversa"],["reuniao","Reunião agendada"],["prevenda","Pré-venda"],["acaoemp","Ação na empresa"],["orcamento","Em orçamento"],["vendas","Concluídas"],["todas","Todas"]];
 var items=[],store=null,abertos={},delId=null,editId=null,tab="followup";
 var $=function(s){return document.querySelector(s)};
 function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(k==="on"){for(var ev in a.on)e.addEventListener(ev,a.on[ev]);}else if(k==="text"){e.textContent=a[k];}else e.setAttribute(k,a[k]);}
@@ -513,7 +514,7 @@ async function gAll(){
   return{items:items,senha:cf.senha||null,app:cf.app||null,url:"https://docs.google.com/spreadsheets/d/"+sid};}
 var AGH=["id","STATUS","DATA","EMPRESA","REGIÃO","ENDEREÇO","COLAB","FOLHA","PARCELA","HORARIO","PAGTO","CONTATO","OPTO","OPTOMETRISTA","REPASSE PARA EMPRESA","FRANQUEADO","AÇÃO","VALOR VENDIDO"];
 function snT(v){return v==="sim"||v==="com"?"SIM":v==="nao"||v==="sem"?"NÃO":v==="neg"?"NEGOCIAR COM A EMPRESA":"";}
-function gAgLinhas(o){var fr=o.fr||{},cs=o.contato!==undefined?o.contato:(o.contatos||[]).map(function(c){return[c.nome,c.telefone].filter(Boolean).join(" - ");}).filter(Boolean).join(" / "),cb=parseInt(o.colab,10);
+function gAgLinhas(o){var fr=o.fr||{},cs=((o.contatos||[]).map(function(c){return[c.nome,c.telefone].filter(Boolean).join(" - ");}).filter(Boolean).join(" / "))||o.contato||"",cb=parseInt(o.colab,10);
   return agendaOf(o).map(function(x){return[String(o.id),x.ok?"0 - FINALIZADO":"1 - PENDENTE",gSerial(x.d),o.empresa||"",o.reg||fr.cidade||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha||x.fo),o.parcela||"",x.h||"",o.pagto||"",cs,snT(o.opto||x.op),snT(o.optom),o.repasse||"",fr.nome||x.fr||"",x.a||"",vDef(x)?Number(x.v):""];});}
 async function gEnsureAg(sid){
   var m=await gApi(GS+sid+"?fields=sheets.properties.title");
@@ -648,11 +649,10 @@ function baseLista(){
 function temVal(it){return it.valorVenda!==null&&it.valorVenda!==undefined&&it.valorVenda!==""&&isFinite(Number(it.valorVenda));}
 function aguardaFat(it){return it.status==="Concluída"&&!temVal(it);}
 function naAba(it,k){
-  if(k==="vendas")return it.status==="Concluída"&&!aguardaFat(it);
+  if(k==="vendas")return it.status==="Concluída";
   if(k==="orcamento")return it.status==="Em orçamento";
-  if(k==="agenda")return agPend(it).length>0||aguardaFat(it);
-  var m={novas:"Nova empresa",conversa:"Em conversa",reuniao:"Reunião agendada"};
-  return it.status===m[k];
+  if(k==="agenda")return it.status!=="Concluída"&&!/^Encerrado/.test(it.status||"")&&agPend(it).length>0;
+  return it.status===STMAP[k];
 }
 function agendaOf(it){
   var a=(it.agenda||[]).map(function(x,i){return x&&x.d?{d:x.d,a:x.a||"",ok:!!x.ok,v:x.v,fr:x.fr,h:x.h,op:x.op,fo:x.fo,i:i}:null;}).filter(Boolean);
@@ -730,7 +730,7 @@ function visTab(v){
   if(tab==="vendas"){var de=vDe,ate=vAte;return v.filter(function(it){if(!naAba(it,"vendas")||!passaF(it))return false;var d=venda(it);return(!de||d>=de)&&(!ate||d<=ate);}).sort(function(a,b){return venda(b)<venda(a)?-1:1});}
   if(tab==="agenda")return v.filter(function(it){return naAba(it,"agenda");}).sort(function(a,b){var x=agProx(a)?agProx(a).d:"9999-12-31",y=agProx(b)?agProx(b).d:"9999-12-31";return x<y?-1:x>y?1:0;});
   if(tab==="followup")return v.filter(devido).sort(function(a,b){return atraso(b)-atraso(a)});
-  var map={novas:"Nova empresa",conversa:"Em conversa",reuniao:"Reunião agendada",orcamento:"Em orçamento",vendas:"Concluída"};
+  var map=STMAP;
   if(map[tab]){v=v.filter(function(it){return naAba(it,tab)});
     return v.sort(tab==="reuniao"?function(a,b){return(a.reuniaoData||"9")<(b.reuniaoData||"9")?-1:1}:(tab==="conversa"||tab==="orcamento")?function(a,b){return ordAt(b)-ordAt(a)}:function(a,b){return(b.criado||0)-(a.criado||0)});}
   return v.sort(function(a,b){return(b.criado||0)-(a.criado||0)});
@@ -744,7 +744,7 @@ function contar(k){
   var L=baseLista();
   if(k==="followup")return L.filter(devido).length;
   if(k==="agenda")return L.filter(function(it){return naAba(it,"agenda");}).length;
-  var map={novas:"Nova empresa",conversa:"Em conversa",reuniao:"Reunião agendada",orcamento:"Em orçamento",vendas:"Concluída"};
+  var map=STMAP;
   return map[k]?L.filter(function(it){return naAba(it,k)}).length:L.length;
 }
 /* ---------- filtros (tela) ---------- */
@@ -907,26 +907,25 @@ function evtBloco(it){
   t.value=it.condObs||"";t.addEventListener("change",function(){it.condObs=t.value.trim();save(it);});
   return h("div",{class:"cgrid"},selC(it,"opto","Opto",[["","—"],["com","Sim"],["sem","Não"]]),selC(it,"folha","Desconto em folha",SN2),
     it.folha==="sim"?txtC(it,"parcela","Parcelas do pagamento","Ex.: NOV/DEZ",null,false,"w2"):null,
-    txtC(it,"repasse","Repasse para empresa","NÃO, 10%…","dlRep",false,"w2"),h("label",{class:"w2"},"Anotações livres",t),dl);}
+    txtC(it,"repasse","Repasse para empresa","NÃO, 10%…","dlRep",false,"w2"),ehPre(it)?txtC(it,"qtd","Quantidade de produtos","Qtd",null,true):null,h("label",{class:"w2"},"Anotações livres",t),dl);}
 function evtResumo(it){var t=function(v){return v==="sim"||v==="com"?"Sim":v==="nao"||v==="sem"?"Não":"";};
   return[t(it.opto)?"Opto: "+t(it.opto):"",t(it.folha)?"Folha: "+t(it.folha):"",it.repasse?"Repasse: "+it.repasse:"",it.condObs?"com anotações":""].filter(Boolean).join(" · ");}
 function condBloco(it){
-  return h("div",{class:"cgrid"},endC(it),txtC(it,"reg","Região","Automática pelo endereço"),txtC(it,"colab","Colaboradores","Qtd",null,true),ctC(it),selC(it,"optom","Optometrista",[["","—"],["sim","Sim"],["nao","Não"]]));}
-function condResumo(it){var t=function(v){return v==="sim"||v==="com"?"Sim":v==="nao"||v==="sem"?"Não":"";};
-  return[it.colab?it.colab+" colab.":"",it.reg||"",t(it.optom)?"Optometrista: "+t(it.optom):""].filter(Boolean).join(" · ");}
+  return h("div",{class:"cgrid"},endC(it),txtC(it,"reg","Região","Automática pelo endereço"),txtC(it,"colab","Colaboradores","Qtd",null,true));}
+function condResumo(it){return[it.colab?it.colab+" colab.":"",it.reg||""].filter(Boolean).join(" · ");}
 function det(it,k,titulo,resumo,filhos){var key=it.id+k,d=h("details",{class:"dt"});if(abertos[key])d.open=true;
   d.append(h("summary",{},h("strong",{text:titulo}),resumo?h("span",{class:"mu",text:"  "+resumo}):null));filhos.forEach(function(c){if(c)d.append(c);});
   d.addEventListener("toggle",function(){if(d.open)abertos[key]=true;else delete abertos[key];});return d;}
 function card(it){
   var ab=!!abertos[it.id+"x"];
-  function alterna(){Object.keys(abertos).forEach(function(k){if(k.slice(0,-1)!==it.id)delete abertos[k];});abertos[it.id+"x"]=!ab;render();
+  function alterna(){Object.keys(abertos).forEach(function(k){delete abertos[k];});if(!ab)abertos[it.id+"x"]=true;render();
     if(!ab)setTimeout(function(){var e=document.querySelector('[data-id="'+it.id+'"]');if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest",behavior:"smooth"});},60);}
   var el=h("div",{class:"item","data-id":it.id},
     h("div",{class:"hd",role:"button",tabindex:"0","aria-expanded":ab?"true":"false","aria-label":(ab?"Encolher ":"Abrir ")+it.empresa,style:"cursor:pointer",on:{click:alterna,keydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alterna();}}}},
       selo(it),agSelo(it),h("strong",{text:it.empresa}),frTag(it),h("span",{class:"mu","aria-hidden":"true",text:ab?"▲":"▼"})));
   if(!ab)return el;
   var st=h("select",{"aria-label":"Status de "+it.empresa,on:{change:function(e){
-    it.status=e.target.value;it.statusDesde=hoje();if(it.status==="Concluída")it.dataVenda=hoje();save(it);
+    it.status=e.target.value;it.statusDesde=hoje();if(it.status==="Pré-venda")it.caminho="pre";if(it.status==="Ação na empresa")it.caminho="acao";if(it.status==="Concluída")it.dataVenda=hoje();save(it);
     if(it.status==="Reunião agendada")abrir(it);}}});
   STATUS.forEach(function(x){var bl=x==="Em orçamento"&&!ehPre(it)&&it.status!==x;var o=h("option",{value:x,text:x+(bl?" (só pré-compra)":"")});if(bl)o.disabled=true;if(x===it.status)o.selected=true;st.append(o);});
   var u=ultimo(it),a=atraso(it),fup=null;
@@ -940,10 +939,11 @@ function card(it){
     agBloco(it),
     det(it,"c","Condições do evento",evtResumo(it),[evtBloco(it)]),
     det(it,"d","Dados da empresa",condResumo(it),[condBloco(it)]),
+    det(it,"t","Contatos",(it.contatos||[]).length?(it.contatos.length+" contato(s)"):"",[ctBox(it)]),
     det(it,"e","Negociações e histórico",(it.followups||[]).length?(it.followups.length+" conversa(s)"+(u?" · última "+fmt(u.data):"")):"",[
       h("div",{class:"row mu"},it.canal?"Origem: "+it.canal:null,it.d1&&it.status!=="Nova empresa"?(it.canal?" · ":"")+"1º contato: "+fmt(it.d1):null,null),
       h("div",{class:"row mu",text:u?"Último follow-up: "+fmt(u.data)+" · "+u.canal:"Nenhum follow-up registrado"}),
-      negBloco(it),h("div",{class:"row",style:"font-weight:600;margin-top:10px",text:"Conversas registradas"}),pFollow(it)]));
+      h("div",{class:"row",style:"font-weight:600;margin-top:10px",text:"Conversas registradas"}),pFollow(it)]));
   el.append(
     h("div",{class:"nm",style:"margin-top:12px"},st,ehPre(it)?valorCampo(it):null),
     h("div",{class:"cols"},left,frBox(it)),
@@ -1067,6 +1067,7 @@ $("#fOk").addEventListener("click",function(){
   var o=Object.assign({followups:[],criado:Date.now(),statusDesde:hoje()},ant||{},{id:editId||uid(),empresa:emp,end:$("#fEnd").value.trim(),reg:$("#fReg").value.trim(),regAuto:$("#fReg").dataset.auto||"",colab:$("#fColab").value.trim(),contatos:cts,canal:$("#fCa").value,d1:$("#fD1").value,status:st,reuniaoData:$("#fReu").value,reuniaoAcao:$("#fReuAc").value.trim(),agenda:ag,dataVenda:st==="Concluída"?($("#fVen").value||(ant&&ant.dataVenda)||hoje()):((ant&&ant.dataVenda)||"")});
   var antP=ant?(ant.agenda||[]).filter(function(x){return!x.ok;}).length:0;
   if(ag.filter(function(x){return!x.ok;}).length>antP)agAuto(o);
+  if(o.status==="Pré-venda")o.caminho="pre";if(o.status==="Ação na empresa")o.caminho="acao";
   if(ant&&ant.status!==o.status)o.statusDesde=hoje();
   if(ant&&ant.reuniaoData!==o.reuniaoData)o.reuniaoFeita=false;
   if(!editId)tab=o.status==="Nova empresa"?"novas":"conversa";
@@ -1099,8 +1100,8 @@ function normCod(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 var OBS0=["Venda fechada","Vendido na ação","Em negociação final","Em follow-up","A definir franqueado","Programada","Declinado","Sem retorno"];
 function obsLista(){return(appCfg.obs&&appCfg.obs.length)?appCfg.obs:OBS0;}
 var CAM=[["","Em prospecção"],["pre","Pré-compra"],["acao","Ação na empresa (IN Company)"]];
-function ehPre(it){return it.caminho==="pre"||(!it.caminho&&it.status==="Em orçamento");}
-function ehAcao(it){return it.caminho==="acao";}
+function ehPre(it){return it.caminho==="pre"||it.status==="Pré-venda"||(!it.caminho&&it.status==="Em orçamento");}
+function ehAcao(it){return it.caminho==="acao"||it.status==="Ação na empresa";}
 function negBloco(it){
   var sc=h("select",{"aria-label":"Caminho de "+it.empresa});CAM.forEach(function(c){sc.append(h("option",{value:c[0],text:c[1]}));});sc.value=it.caminho||"";
   sc.addEventListener("change",function(){it.caminho=sc.value;if(it.caminho!=="pre"&&it.status==="Em orçamento"){it.status="Em conversa";it.statusDesde=hoje();}save(it);});
