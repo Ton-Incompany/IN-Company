@@ -271,7 +271,7 @@ var CANAIS=["LinkedIn","WhatsApp","Indicação","Visita","RLopes","Prospecção 
 var FUCANAIS=["LinkedIn","E-mail","Ligação","WhatsApp","Reunião","Visita"];
 var INTERVALO={"Em conversa":3,"Em orçamento":2};
 var TABS=[["followup","Follow-up"],["agenda","Agendadas"],["novas","Novas empresas"],["conversa","Em conversa"],["reuniao","Reunião agendada"],["orcamento","Em orçamento"],["vendas","Vendas concluídas"],["todas","Todas"]];
-var items=[],store=null,open={},delId=null,editId=null,tab="followup";
+var items=[],store=null,abertos={},delId=null,editId=null,tab="followup";
 var $=function(s){return document.querySelector(s)};
 function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(k==="on"){for(var ev in a.on)e.addEventListener(ev,a.on[ev]);}else if(k==="text"){e.textContent=a[k];}else e.setAttribute(k,a[k]);}
   for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c!=null&&c!==false)e.append(c);}return e;}
@@ -620,14 +620,14 @@ function agBloco(it){
     if(!x.ok)li.append(h("button",{class:"l",text:"Feito",on:{click:function(){if(x.reu){it.reuniaoFeita=true;}else{it.agenda[x.i].ok=true;}save(it);}}}));
     if(!x.reu)li.append(h("button",{class:"l",text:"Remover",on:{click:function(){confirmar("Remover esta ação agendada?",function(){it.agenda.splice(x.i,1);save(it);});}}}));
     box.append(li);});
-  if(open[it.id+"a"]){
+  if(abertos[it.id+"a"]){
     var di=h("input",{type:"date","aria-label":"Data da ação"}),ai=h("input",{type:"text",placeholder:"Qual ação será feita?","aria-label":"Qual ação será feita?"}),er=h("div",{class:"err",role:"alert"});
     box.append(h("div",{class:"agrow"},h("label",{},"Data",di),h("label",{},"Ação",ai),h("button",{class:"p",text:"Adicionar",on:{click:function(){
       if(!di.value){er.textContent="Informe a data.";return;}
       if(!ai.value.trim()){er.textContent="Informe qual ação será feita.";return;}
-      it.agenda=(it.agenda||[]).concat([{d:di.value,a:ai.value.trim(),ok:false}]);open[it.id+"a"]=false;save(it);}}})),er);
+      it.agenda=(it.agenda||[]).concat([{d:di.value,a:ai.value.trim(),ok:false}]);abertos[it.id+"a"]=false;save(it);}}})),er);
   }
-  box.append(h("div",{class:"acts"},h("button",{class:"l",text:open[it.id+"a"]?"Cancelar":"+ Adicionar ação agendada",on:{click:function(){open[it.id+"a"]=!open[it.id+"a"];render();}}})));
+  box.append(h("div",{class:"acts"},h("button",{class:"l",text:abertos[it.id+"a"]?"Cancelar":"+ Adicionar ação agendada",on:{click:function(){abertos[it.id+"a"]=!abertos[it.id+"a"];render();}}})));
   return box;
 }
 var agAv=false;
@@ -804,8 +804,8 @@ function selo(it){
   return null;
 }
 function card(it){
-  var ab=!!open[it.id+"x"];
-  function alterna(){Object.keys(open).forEach(function(k){if(k.slice(0,-1)!==it.id)delete open[k];});open[it.id+"x"]=!ab;render();
+  var ab=!!abertos[it.id+"x"];
+  function alterna(){Object.keys(abertos).forEach(function(k){if(k.slice(0,-1)!==it.id)delete abertos[k];});abertos[it.id+"x"]=!ab;render();
     if(!ab)setTimeout(function(){var e=document.querySelector('[data-id="'+it.id+'"]');if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest",behavior:"smooth"});},60);}
   var el=h("div",{class:"item","data-id":it.id},
     h("div",{class:"hd",role:"button",tabindex:"0","aria-expanded":ab?"true":"false","aria-label":(ab?"Encolher ":"Abrir ")+it.empresa,style:"cursor:pointer",on:{click:alterna,keydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alterna();}}}},
@@ -839,7 +839,7 @@ function card(it){
       h("button",{class:"l",on:{click:function(){tog(it.id,"f");}},text:"Follow-ups ("+(it.followups||[]).length+")"}),
       h("button",{class:"l",on:{click:function(){abrir(it);}},text:"Editar"}),
       h("button",{class:"l",on:{click:function(){confirmar("Excluir a empresa "+it.empresa+" e todo o histórico? Não dá para desfazer.",function(){store.remove(it.id);});}},text:"Excluir"})));
-  if(open[it.id+"f"])el.append(pFollow(it));
+  if(abertos[it.id+"f"])el.append(pFollow(it));
   return el;
 }
 var ctIt=null,ctIdx=null;
@@ -890,7 +890,7 @@ function confirmar(msg,fn){
   d.addEventListener("cancel",function(){d.remove();});
   document.body.append(d);d.showModal();
 }
-function tog(id,k){open[id+k]=!open[id+k];render();}
+function tog(id,k){abertos[id+k]=!abertos[id+k];render();}
 function campo(ph,al,tipo){return h("input",{type:tipo||"text",placeholder:ph,"aria-label":al});}
 
 function pFollow(it){
