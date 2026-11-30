@@ -269,7 +269,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 2h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 3h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -926,11 +926,17 @@ function textoCopia(it){
   var t=function(v){return v==="sim"||v==="com"?"Sim":v==="nao"||v==="sem"?"Não":"—";};
   var ag=agendaOf(it).filter(function(x){return!x.reu||true;}).map(function(x){return"  "+fmtc(x.d)+(x.h?" · "+x.h:"")+(x.a?" · "+x.a:"");});
   return["Empresa: "+it.empresa,"Agenda da ação:"+(ag.length?"\n"+ag.join("\n"):" —"),"Opto: "+t(it.opto),"Desconto em folha: "+t(it.folha),"Colaboradores: "+(it.colab||"—")].join("\n");}
-function copiar(txt,btn){
-  function ok(){btn.innerHTML=IC_OK;btn.title="Copiado";setTimeout(function(){btn.innerHTML=IC_COPIA;btn.title="Copiar dados da empresa";},1600);}
-  function alt(){var ta=h("textarea",{style:"position:fixed;opacity:0"});ta.value=txt;document.body.append(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}ta.remove();}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,alt);else alt();}
-function copiaBtn(it){var b=h("button",{class:"l",type:"button",title:"Copiar dados da empresa","aria-label":"Copiar dados da empresa",style:"padding:6px 8px;display:inline-flex;align-items:center;opacity:.8",on:{click:function(e){e.stopPropagation();copiar(textoCopia(it),b);}}});b.innerHTML=IC_COPIA;return b;}
+function copiarEmp(txt,btn){
+  function ok(){btn.innerHTML=IC_OK+'<span style="margin-left:6px;font-size:13px">Copiado</span>';btn.title="Copiado";setTimeout(function(){btn.innerHTML=IC_COPIA;btn.title="Copiar dados da empresa";},1800);}
+  function manual(){var d=h("dialog",{}),ta=h("textarea",{rows:"7",readonly:"readonly",style:"width:100%;box-sizing:border-box;font-size:16px"});ta.value=txt;
+    d.append(h("p",{style:"margin:0 0 8px;font-weight:700",text:"Selecione e copie o texto:"}),ta,h("div",{class:"acts"},h("button",{class:"p",text:"Fechar",on:{click:function(){d.close();d.remove();}}})));
+    document.body.append(d);d.showModal();ta.focus();ta.select();}
+  function exec(){var ta=h("textarea",{style:"position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px"});ta.value=txt;document.body.append(ta);ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length);}catch(e){}
+    var r=false;try{r=document.execCommand("copy");}catch(e){}ta.remove();return r;}
+  if(exec()){ok();return;}
+  var feito=false;function fim(v){if(feito)return;feito=true;if(v)ok();else manual();}
+  if(navigator.clipboard&&navigator.clipboard.writeText){try{navigator.clipboard.writeText(txt).then(function(){fim(true);},function(){fim(false);});}catch(e){fim(false);}setTimeout(function(){fim(false);},2000);}else fim(false);}
+function copiaBtn(it){var b=h("button",{class:"l",type:"button",title:"Copiar dados da empresa","aria-label":"Copiar dados da empresa",style:"padding:6px 8px;display:inline-flex;align-items:center;opacity:.8",on:{click:function(e){e.stopPropagation();copiarEmp(textoCopia(it),b);}}});b.innerHTML=IC_COPIA;return b;}
 function card(it){
   var ab=!!abertos[it.id+"x"];
   function alterna(){Object.keys(abertos).forEach(function(k){delete abertos[k];});if(!ab)abertos[it.id+"x"]=true;render();
