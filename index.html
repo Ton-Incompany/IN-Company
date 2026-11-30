@@ -260,7 +260,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 30/11/2026 · 17h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 30/11/2026 · 20h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -864,9 +864,8 @@ function selo(it){
   if(it.status==="Reunião agendada"&&it.reuniaoData)return b("","Reunião "+fmt(it.reuniaoData));
   return null;
 }
-function frTag(it){var n=((it.fr&&it.fr.nome)||"").trim();if(n)return h("span",{class:"bd ok",text:n});
-  var ag0=it.agenda||[];if(it.status==="Concluída"||/^Encerrado/.test(it.status||"")||(ag0.length&&!agPend(it).length))return null;
-  return h("span",{class:"bd due",text:"Aguardando franqueado"});}
+function frTag(it){var n=((it.fr&&it.fr.nome)||"").trim();return h("span",{class:"bd "+(n?"ok":"late"),text:n||"Aguardando franqueado"});}
+var SN3=[["","—"],["sim","Sim"],["nao","Não"],["neg","Negociar"]],OPT3=[["","—"],["com","Sim"],["sem","Não"],["neg","Negociar"]];
 function selC(it,k,rot,ops){var x=h("select",{"aria-label":rot});ops.forEach(function(o){x.append(h("option",{value:o[0],text:o[1]}));});x.value=it[k]||"";x.addEventListener("change",function(){it[k]=x.value;save(it);});return h("label",{},rot,x);}
 function txtC(it,k,rot,ph,lst,num){var i=h("input",{type:"text","aria-label":rot,placeholder:ph||""});if(lst)i.setAttribute("list",lst);if(num)i.setAttribute("inputmode","numeric");i.value=it[k]||"";i.addEventListener("change",function(){it[k]=i.value.trim();save(it);});return h("label",{},rot,i);}
 function condBloco(it){
