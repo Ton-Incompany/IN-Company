@@ -171,7 +171,7 @@ setTimeout(fechar,2800);
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div id="lista"></div>
-  <div class="acts" style="margin-top:18px"><button id="atBtn" type="button">Outras atividades</button></div>
+  <div class="acts" style="margin-top:18px"><button id="atBtn" type="button">Outras atividades</button><button id="resBtn" type="button">Resumo de atividades</button></div>
 </main>
 
 <dialog id="dlg">
@@ -271,12 +271,12 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 17h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 18h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
 <script>
-var STATUS=["Nova empresa","Em follow-up","Em conversa","Reunião agendada","Pré-venda","Ação na empresa","Em orçamento","Concluída","Encerrado sem sucesso"];
+var STATUS=["Nova empresa","Em follow-up","Em conversa","Reunião agendada","Pré-venda","Pré-venda concluída","Ação na empresa","Em orçamento","Concluída","Encerrado sem sucesso"];
 var STMAP={novas:"Nova empresa",conversa:"Em conversa",reuniao:"Reunião agendada",prevenda:"Pré-venda",acaoemp:"Ação na empresa",orcamento:"Em orçamento",vendas:"Concluída"};
 var MIG={"Novo":"Nova empresa","Em cadência":"Em follow-up","Encerrado":"Encerrado sem sucesso"};
 function norm(){items.forEach(function(it){if(it.fr&&it.fr.fonte){it.canal=it.fr.fonte;delete it.fr.fonte;}if(MIG[it.status])it.status=MIG[it.status];if(it.fr===undefined&&(it.franqueado||it.sap))it.fr={nome:it.franqueado||"",sap:it.sap||""};});}
@@ -348,7 +348,7 @@ function pvContribs(it){var r=[],L=(it.agenda||[]).filter(vDef),b=it.vSoma?(Numb
 function topo(){
   var v=items.filter(function(it){if(it.status!=="Concluída"||!passaF(it))return false;var d=venda(it);return(!vDe||d>=vDe)&&(!vAte||d<=vAte);});
   var tot=v.reduce(function(s,it){return s+(Number(it.valorVenda)||0)},0),pv=0;
-  items.forEach(function(it){if(it.status!=="Pré-venda"||!passaF(it))return;pvContribs(it).forEach(function(c){if((!vDe||c.d>=vDe)&&(!vAte||c.d<=vAte))pv+=c.v;});});
+  items.forEach(function(it){if((it.status!=="Pré-venda"&&it.status!=="Pré-venda concluída")||!passaF(it))return;pvContribs(it).forEach(function(c){if((!vDe||c.d>=vDe)&&(!vAte||c.d<=vAte))pv+=c.v;});});
   tot+=pv;
   var per=!vDe&&!vAte?"todo o período":vDe&&vAte?fmtc(vDe)+" a "+fmtc(vAte):vDe?"a partir de "+fmtc(vDe):"até "+fmtc(vAte);
   $("#totTxt").textContent="Faturado: "+brl(tot)+(pv>0?" (pré-venda: "+brl(pv)+")":"")+" · "+per+(nFiltros()?" · com filtros":"");
@@ -522,7 +522,7 @@ async function gAll(){
 var AGH=["id","DATA","EMPRESA","REGIÃO","ENDEREÇO","COLAB","FOLHA","PARCELA","HORARIO","OPTO","CONTATO","REPASSE DA AÇÃO","STATUS","AÇÃO","FRANQUEADO","VALOR VENDIDO"];
 function snT(v){return v==="sim"||v==="com"?"SIM":v==="nao"||v==="sem"?"NÃO":v==="neg"?"NEGOCIAR COM A EMPRESA":"";}
 function gAgLinhas(o){var fr=o.fr||{},cts=(o.contatos||[]).map(function(c){return[c.nome,c.telefone].filter(Boolean).join(" - ");}).filter(Boolean),cb=parseInt(o.colab,10);
-  return agendaOf(o).map(function(x){return[String(o.id),gSerial(x.d),o.empresa||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha||x.fo),(o.folha!=="nao"&&o.parcela)||"NÃO",x.h||"",snT(o.opto||x.op),cts[0]||o.contato||"",o.repasse||"",x.ok?"0 - FINALIZADO":"1 - PENDENTE",x.a||"",fr.nome||x.fr||"",vDef(x)?Number(x.v):""];});}
+  return agendaOf(o).map(function(x){return[String(o.id),gSerial(x.d),o.empresa||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha||x.fo),(o.folha!=="nao"&&o.parcela)||"NÃO",x.h||"",snT(o.opto||x.op),cts[0]||o.contato||"",o.repasse||"",x.ok?"0 - FINALIZADO":"1 - PENDENTE",x.a||"",fr.nome||x.fr||"",vDef(x)&&!ehPre(o)?Number(x.v):""];});}
 function gTudoAg(items){var L=[];items.forEach(function(o){L=L.concat(gAgLinhas(o));});L.sort(function(a,b){return(a[1]||0)-(b[1]||0)||String(a[2]).localeCompare(String(b[2]),"pt-BR");});return L;}
 function gCol(n){var t="";while(n>0){var m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26);}return t;}
 function gN(v){return v===null||v===undefined?"":typeof v==="number"?String(v):String(v);}
@@ -591,15 +591,15 @@ async function gMigra(sid,items,nlin,force,bad){
   vis.forEach(function(t){if(P[t]){ord.push({updateSheetProperties:{properties:{sheetId:P[t].sheetId,index:k++,hidden:false},fields:"index,hidden"}});}});
   oc.forEach(function(t){if(P[t]){ord.push({updateSheetProperties:{properties:{sheetId:P[t].sheetId,index:k++,hidden:true},fields:"index,hidden"}});}});
   await bu(ord);}
-async function gAgSync(sid,o,del){
+async function gAgFull(sid){
   if(!G.agOk)return;
-  var d=await gApi(GS+sid+"/values/Agenda!A2:A"),v=(d&&d.values)||[],rows=[];
-  v.forEach(function(r,i){if(String(r[0])===String(o.id))rows.push(i+1);});
-  var req=rows.reverse().map(function(i){return{deleteDimension:{range:{sheetId:G.agId||1004,dimension:"ROWS",startIndex:i,endIndex:i+1}}};});
-  if(req.length)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:req})});
-  var L=del?[]:gAgLinhas(o);
-  if(L.length)await gApi(GS+sid+"/values/Agenda!A1:"+gCol(AGH.length)+"1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:L})});
-  if(req.length||L.length)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{sortRange:{range:{sheetId:G.agId||1004,startRowIndex:1,startColumnIndex:0,endColumnIndex:AGH.length},sortSpecs:[{dimensionIndex:1,sortOrder:"ASCENDING"}]}}]})});}
+  var d=await gApi(GS+sid+"/values/Empresas!A2:B?valueRenderOption=UNFORMATTED_VALUE"),its=[];
+  ((d&&d.values)||[]).forEach(function(r){if(r[0]&&r[1]){try{var o=JSON.parse(r[1]);o.id=String(r[0]);its.push(o);}catch(e){}}});
+  var L=gTudoAg(its);
+  if(L.length)await gApi(GS+sid+"/values/Agenda!A2?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:L})});
+  await gApi(GS+sid+"/values/"+encodeURIComponent("Agenda!A"+(L.length+2)+":Z")+":clear",{method:"POST",body:"{}"});}
+function gAgAgenda(sid){clearTimeout(G.agT);G.agT=setTimeout(function(){gFila(function(){return gAgFull(sid);}).catch(function(){});},1200);}
+async function gAgSync(sid,o,del){gAgAgenda(sid);}
 function gReorg(){return gFila(async function(){
   var sid=await gSid();
   var d=await gApi(GS+sid+"/values:batchGet?ranges=Empresas!A2:B&valueRenderOption=UNFORMATTED_VALUE");
@@ -717,9 +717,9 @@ function baseLista(){
 function temVal(it){return it.valorVenda!==null&&it.valorVenda!==undefined&&it.valorVenda!==""&&isFinite(Number(it.valorVenda));}
 function aguardaFat(it){return it.status==="Concluída"&&!temVal(it);}
 function naAba(it,k){
-  if(k==="vendas")return it.status==="Concluída";
+  if(k==="vendas")return ehConc(it);
   if(k==="orcamento")return it.status==="Em orçamento";
-  if(k==="agenda")return it.status!=="Concluída"&&!/^Encerrado/.test(it.status||"")&&agPend(it).length>0;
+  if(k==="agenda")return!ehConc(it)&&!/^Encerrado/.test(it.status||"")&&agPend(it).length>0;
   return it.status===STMAP[k];
 }
 function agendaOf(it){
@@ -744,11 +744,11 @@ function agBloco(it){
     var key=it.id+"r"+(x.reu?"u":x.i),op=!!abertos[key];
     var cls="li cp"+(x.ok?" ok":x.d<h0?" late":(x.d===h0||ehProx(x.d))?" due":"");
     var li=h("div",{class:cls});
-    var txt=(x.ok?"✓ "+fmt(x.d):agRot(x.d))+" · "+x.a+(vDef(x)?" · "+brl(x.v):"");
+    var txt=(x.ok?"✓ "+fmt(x.d):agRot(x.d))+" · "+x.a+(vDef(x)&&!ehPre(it)?" · "+brl(x.v):"");
     function alt(){abertos[key]=!op;render();}
     var smD=h("div",{class:"sm",role:"button",tabindex:"0","aria-expanded":op?"true":"false",title:txt,text:txt.replace(/ · R\$[^·]*$/,"")+(op?"  ▲":"  ▼"),on:{click:alt,keydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alt();}}}});
     var vi=null;
-    if(!x.reu){vi=h("input",{type:"text",inputmode:"decimal",placeholder:"R$ 0,00","aria-label":"Valor vendido em "+fmt(x.d),class:"vlin"+(vDef(x)?" on":""),style:"width:104px;flex:none;text-align:right"});
+    if(!x.reu&&!ehPre(it)){vi=h("input",{type:"text",inputmode:"decimal",placeholder:"R$ 0,00","aria-label":"Valor vendido em "+fmt(x.d),class:"vlin"+(vDef(x)?" on":""),style:"width:104px;flex:none;text-align:right"});
       vi.value=vDef(x)?brl(x.v):"";
       vi.addEventListener("focus",function(){vi.value=vDef(x)?String(x.v).replace(".",","):"";vi.select();});
       vi.addEventListener("click",function(e){e.stopPropagation();});
@@ -769,11 +769,11 @@ function agBloco(it){
     box.append(li);});
   if(!ehPre(it)&&Number(it.valorVenda)>=0&&temVal(it))box.append(h("div",{class:"row ok",style:"font-weight:700",text:(it.vFat!==null&&it.vFat!==undefined&&it.vFat!==""?"Valor faturado (manual): ":"Total vendido nas ações: ")+brl(it.valorVenda)}));
   if(abertos[it.id+"a"]){
-    var di=h("input",{type:"date","aria-label":"Data da ação"}),ai=h("input",{type:"text",placeholder:"Qual ação será feita?","aria-label":"Qual ação será feita?"}),vn=h("input",{type:"text",inputmode:"decimal",placeholder:"R$ 0,00","aria-label":"Valor vendido (opcional)"}),hh=h("input",{type:"text",placeholder:"Ex.: 10h–16h","aria-label":"Horário da ação"}),er=h("div",{class:"err",role:"alert"});
-    box.append(h("div",{class:"agrow"},h("label",{},"Data",di),h("label",{},"Ação",ai),h("label",{},"Horário",hh),h("label",{},"Valor vendido",vn),h("button",{class:"p",text:"Adicionar",on:{click:function(){
+    var di=h("input",{type:"date","aria-label":"Data da ação"}),ai=h("input",{type:"text",placeholder:"Qual ação será feita?","aria-label":"Qual ação será feita?"}),vn=ehPre(it)?null:h("input",{type:"text",inputmode:"decimal",placeholder:"R$ 0,00","aria-label":"Valor vendido (opcional)"}),hh=h("input",{type:"text",placeholder:"Ex.: 10h–16h","aria-label":"Horário da ação"}),er=h("div",{class:"err",role:"alert"});
+    box.append(h("div",{class:"agrow"},h("label",{},"Data",di),h("label",{},"Ação",ai),h("label",{},"Horário",hh),(vn?h("label",{},"Valor vendido",vn):null),h("button",{class:"p",text:"Adicionar",on:{click:function(){
       if(!di.value){er.textContent="Informe a data.";return;}
       if(!ai.value.trim()){er.textContent="Informe qual ação será feita.";return;}
-      var tv2=vn.value.replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."),nv=parseFloat(tv2);
+      var tv2=(vn?vn.value:"").replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."),nv=parseFloat(tv2);
       it.agenda=(it.agenda||[]).concat([{d:di.value,a:ai.value.trim(),ok:false,v:isNaN(nv)?null:nv,vd:hoje(),h:hh.value.trim()}]);agAuto(it);abertos[it.id+"a"]=false;save(it);}}})),er);
   }
   box.append(h("div",{class:"acts"},h("button",{class:"l",text:abertos[it.id+"a"]?"Cancelar":"+ Adicionar ação agendada",on:{click:function(){abertos[it.id+"a"]=!abertos[it.id+"a"];render();}}})));
@@ -1019,7 +1019,7 @@ function card(it){
       selo(it),agSelo(it),h("strong",{text:it.empresa}),frTag(it),h("span",{class:"mu","aria-hidden":"true",text:ab?"▲":"▼"})));
   if(!ab)return el;
   var st=h("select",{"aria-label":"Status de "+it.empresa,on:{change:function(e){
-    it.status=e.target.value;it.statusDesde=hoje();if(it.status==="Pré-venda")it.caminho="pre";if(it.status==="Ação na empresa")it.caminho="acao";if(it.status==="Concluída")it.dataVenda=hoje();save(it);
+    it.status=e.target.value;it.statusDesde=hoje();if(it.status==="Pré-venda"||it.status==="Pré-venda concluída")it.caminho="pre";if(["Nova empresa","Em follow-up","Em conversa","Reunião agendada"].indexOf(it.status)>=0)it.caminho="";if(it.status==="Ação na empresa")it.caminho="acao";if(it.status==="Concluída")it.dataVenda=hoje();save(it);
     if(it.status==="Reunião agendada")abrir(it);}}});
   STATUS.forEach(function(x){var bl=x==="Em orçamento"&&!ehPre(it)&&it.status!==x;var o=h("option",{value:x,text:x+(bl?" (só pré-compra)":"")});if(bl)o.disabled=true;if(x===it.status)o.selected=true;st.append(o);});
   var u=ultimo(it),a=atraso(it),fup=null;
@@ -1162,7 +1162,7 @@ $("#fOk").addEventListener("click",function(){
   var o=Object.assign({followups:[],criado:Date.now(),statusDesde:hoje()},ant||{},{id:editId||uid(),empresa:emp,end:$("#fEnd").value.trim(),reg:$("#fReg").value.trim(),regAuto:$("#fReg").dataset.auto||"",colab:$("#fColab").value.trim(),contatos:cts,canal:$("#fCa").value,d1:$("#fD1").value,status:st,reuniaoData:$("#fReu").value,reuniaoAcao:$("#fReuAc").value.trim(),agenda:ag,dataVenda:st==="Concluída"?($("#fVen").value||(ant&&ant.dataVenda)||hoje()):((ant&&ant.dataVenda)||"")});
   var antP=ant?(ant.agenda||[]).filter(function(x){return!x.ok;}).length:0;
   if(ag.filter(function(x){return!x.ok;}).length>antP)agAuto(o);
-  if(o.status==="Pré-venda")o.caminho="pre";if(o.status==="Ação na empresa")o.caminho="acao";
+  if(o.status==="Pré-venda"||o.status==="Pré-venda concluída")o.caminho="pre";if(o.status==="Ação na empresa")o.caminho="acao";
   if(ant&&ant.status!==o.status)o.statusDesde=hoje();
   if(ant&&ant.reuniaoData!==o.reuniaoData)o.reuniaoFeita=false;
   if(!editId)tab=o.status==="Nova empresa"?"novas":"conversa";
@@ -1195,8 +1195,9 @@ function normCod(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 var OBS0=["Venda fechada","Vendido na ação","Em negociação final","Em follow-up","A definir franqueado","Programada","Declinado","Sem retorno"];
 function obsLista(){return(appCfg.obs&&appCfg.obs.length)?appCfg.obs:OBS0;}
 var CAM=[["","Em prospecção"],["pre","Pré-compra"],["acao","Ação na empresa (IN Company)"]];
-function ehPre(it){return it.caminho==="pre"||it.status==="Pré-venda"||(!it.caminho&&it.status==="Em orçamento");}
-function ehAcao(it){return it.caminho==="acao"||it.status==="Ação na empresa";}
+function ehConc(it){return it.status==="Concluída"||it.status==="Pré-venda concluída";}
+function ehPre(it){if(it.status==="Pré-venda"||it.status==="Pré-venda concluída")return true;return it.caminho==="pre"&&(it.status==="Em orçamento"||it.status==="Concluída"||it.status==="Encerrado sem sucesso");}
+function ehAcao(it){return it.status==="Ação na empresa"||(it.caminho==="acao"&&(it.status==="Em orçamento"||it.status==="Concluída"||it.status==="Encerrado sem sucesso"));}
 function negBloco(it){
   var sc=h("select",{"aria-label":"Caminho de "+it.empresa});CAM.forEach(function(c){sc.append(h("option",{value:c[0],text:c[1]}));});sc.value=it.caminho||"";
   sc.addEventListener("change",function(){it.caminho=sc.value;if(it.caminho!=="pre"&&it.status==="Em orçamento"){it.status="Em conversa";it.statusDesde=hoje();}save(it);});
@@ -1260,13 +1261,13 @@ function relDados(lista,o){
   R.push({k:"sec",c:["1. Total de contatos"]});R.push({k:"head",c:["Indicador","Quantidade"]});R.push({k:"totb",c:["Total de contatos feitos",Nn(tot)]});R.push({k:"blank"});
   R.push({k:"sec",c:["2. Contatos por caminho"]});R.push({k:"head",c:["Caminho","Contatos","% do total","Empresas / observação"]});
   var vp=function(a){return a.filter(tv).reduce(function(s,x){return s+Number(x.valorVenda);},0);};
-  var fe=pre.filter(function(x){return x.status==="Concluída";}),de=pre.filter(function(x){return x.status==="Encerrado sem sucesso";}),fu=pre.filter(function(x){return x.status!=="Concluída"&&x.status!=="Encerrado sem sucesso";});
+  var fe=pre.filter(ehConc),de=pre.filter(function(x){return x.status==="Encerrado sem sucesso";}),fu=pre.filter(function(x){return!ehConc(x)&&x.status!=="Encerrado sem sucesso";});
   var op=[];if(fe.length)op.push(plu(fe.length,"fechado","fechados")+" ("+brl(vp(fe))+")");if(fu.length)op.push(fu.length+" em follow-up ("+brl(vp(fu))+")");if(de.length)op.push(plu(de.length,"declinado","declinados")+" ("+brl(vp(de))+")");
   R.push({k:"row",c:["Pré-compra (orçamento de compra no comercial)",Nn(pre.length),pct(pre.length),listaE(op)]});
   R.push({k:"row",c:["Ação na empresa (IN Company)",Nn(ac.length),pct(ac.length),ac.map(function(x){return x.empresa;}).join(", ")]});
   R.push({k:"row",c:["Em prospecção (sem retorno ainda)",Nn(pr.length),pct(pr.length),pr.length?"Seguem na cadência de contatos":""]});
   R.push({k:"totb",c:["Total",Nn(tot),Pc(tot?1:0),""]});R.push({k:"blank"});
-  var vend=lista.filter(function(x){return x.status==="Concluída"&&tv(x);}),ag=lista.filter(aguardaFat);
+  var vend=lista.filter(function(x){return ehConc(x)&&tv(x);}),ag=lista.filter(aguardaFat);
   R.push({k:"sec",c:["3. Valor vendido"]});R.push({k:"head",c:["Venda","Valor (R$)","Observação"],sp:true});
   vend.forEach(function(x){R.push({k:"row",sp:true,c:[(ehAcao(x)?"Ação presencial":ehPre(x)?"Pré-compra":"Venda")+" — "+x.empresa,M(Number(x.valorVenda)),x.obs||(ehAcao(x)?"Vendido na ação":"Venda fechada")]});});
   if(!vend.length)R.push({k:"row",sp:true,c:["Nenhuma venda no período",M(0),""]});
@@ -1274,8 +1275,8 @@ function relDados(lista,o){
   R.push({k:"totg",sp:true,c:["Total vendido",M(vp(vend)),tp.join(" + ")]});
   if(ag.length)R.push({k:"note",c:["Aguardando faturamento (fora do total): "+ag.map(function(x){return x.empresa;}).join(", ")]});
   R.push({k:"blank"});
-  var orc=lista.filter(function(x){return ehPre(x)&&(x.status==="Em orçamento"||x.status==="Pré-venda"||x.status==="Concluída"||x.status==="Encerrado sem sucesso")&&(tv(x)&&Number(x.valorVenda)>0||Number(x.qtd)>0||x.status==="Em orçamento"||x.status==="Pré-venda");});
-  var sit=function(x){return x.status==="Concluída"?"Fechado":x.status==="Encerrado sem sucesso"?"Declinado":"Em follow-up";};
+  var orc=lista.filter(function(x){return ehPre(x)&&(x.status==="Em orçamento"||x.status==="Pré-venda"||ehConc(x)||x.status==="Encerrado sem sucesso")&&(tv(x)&&Number(x.valorVenda)>0||Number(x.qtd)>0||x.status==="Em orçamento"||x.status==="Pré-venda");});
+  var sit=function(x){return ehConc(x)?"Fechado":x.status==="Encerrado sem sucesso"?"Declinado":"Em follow-up";};
   var ord={"Fechado":0,"Em follow-up":1,"Declinado":2};orc.sort(function(a,b){return ord[sit(a)]-ord[sit(b)]||(Number(b.valorVenda)||0)-(Number(a.valorVenda)||0);});
   R.push({k:"sec",c:["Orçamentos de pré-compra"]});R.push({k:"head",c:["Orçamento","Quantidade de produtos","Situação","Valor (R$)"]});
   orc.forEach(function(x){R.push({k:sit(x)==="Declinado"?"rowd":"row",c:[x.empresa,Nn(Number(x.qtd)||0),sit(x),M(Number(x.valorVenda)||0)]});});
@@ -1283,7 +1284,7 @@ function relDados(lista,o){
   var sm=function(f){var a=orc.filter(f);return[a.reduce(function(s,x){return s+(Number(x.qtd)||0);},0),a.reduce(function(s,x){return s+(Number(x.valorVenda)||0);},0)];};
   var t1=sm(function(){return true;}),t2=sm(function(x){return sit(x)==="Em follow-up";}),t3=sm(function(x){return sit(x)==="Fechado";}),t4=sm(function(x){return sit(x)==="Declinado";});
   R.push({k:"totb",c:["Total orçado",Nn(t1[0]),"",M(t1[1])]});R.push({k:"totb",c:["Em follow-up",Nn(t2[0]),"",M(t2[1])]});R.push({k:"totb",c:["Fechado",Nn(t3[0]),"",M(t3[1])]});R.push({k:"rowd",c:["Declinado (informativo)",Nn(t4[0]),"",M(t4[1])]});R.push({k:"blank"});
-  var prog=lista.filter(function(x){return ehAcao(x)&&x.status!=="Concluída"&&x.status!=="Encerrado sem sucesso";});
+  var prog=lista.filter(function(x){return ehAcao(x)&&!ehConc(x)&&x.status!=="Encerrado sem sucesso";});
   R.push({k:"sec",c:["4. Ações programadas"]});R.push({k:"head",c:["Empresa","Tipo de ação","Quando","Situação"]});
   prog.forEach(function(x){var ds=agPend(x).map(function(a){return a.d;}).filter(Boolean).sort();var q=ds.map(function(d){return fmt(d);}).join(", ");
     R.push({k:"row",c:[x.empresa,"Ação na empresa"+(x.opto==="com"?", com opto":x.opto==="sem"?", sem opto":""),q||"A definir",x.obs||""]});});
@@ -1554,11 +1555,25 @@ init();
 <label for="atDesc">Descrição (opcional)</label><input id="atDesc" type="text">
 <div class="err" id="atErr" role="alert"></div>
 <div class="acts"><button class="p" id="atAdd" type="button">Adicionar atividade</button><button id="atFim" type="button">Fechar</button></div></dialog>
+<dialog id="dlgRes"><h3 style="margin:0 0 4px">Resumo de atividades</h3>
+<p class="mu" style="margin:0 0 8px">Ações já executadas nas empresas e outras atividades registradas, da mais recente para a mais antiga. Use Remover para excluir um registro.</p>
+<div id="resLista"></div>
+<div class="acts"><button id="resFim" type="button">Fechar</button></div></dialog>
 <dialog id="dlgRel"><h3 style="margin:0 0 8px">Relatório</h3>
 <div class="rel" id="relBox"></div>
 <div class="mu" id="relMsg" role="status" style="margin:8px 0"></div>
 <div class="acts"><button class="p" id="relXls" type="button">Baixar planilha (Excel)</button><button id="relBmp" type="button">Baixar imagem BMP</button><button id="relPng" type="button">Imagem PNG</button><button class="l" id="relCsv" type="button">CSV</button><button class="l" id="relSh" type="button" hidden>Gravar na minha planilha Google</button><button id="relFim" type="button">Fechar</button></div></dialog>
 <script>
+function listarRes(){
+  var B=$("#resLista");B.textContent="";var L=[];
+  items.forEach(function(it){(it.agenda||[]).forEach(function(x,i){if(x&&x.ok&&x.d)L.push({d:x.d,t:"Ação",n:it.empresa,a:x.a||"",rm:function(){it.agenda.splice(i,1);save(it);}});});});
+  ativs().forEach(function(a){L.push({d:a.data||"",t:"Atividade",n:atNome(a),a:(a.sit||"")+(a.desc?" · "+a.desc:""),rm:function(){salvarAtiv(ativs().filter(function(z){return z.id!==a.id;}));}});});
+  L.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;});
+  B.append(h("div",{class:"mu",style:"margin:0 0 6px",text:L.length+" registro(s)"}));
+  if(!L.length)B.append(h("div",{class:"mu",text:"Nenhuma atividade executada ainda."}));
+  L.forEach(function(z){B.append(h("div",{class:"log"},h("span",{text:(z.d?fmt(z.d)+" · ":"")+z.t+" · "+z.n+(z.a?" · "+z.a:"")}),
+    h("button",{class:"l",text:"Remover","aria-label":"Remover registro",on:{click:function(){confirmar("Remover este registro?",function(){z.rm();listarRes();});}}})));});}
+$("#resBtn").addEventListener("click",function(){listarRes();$("#dlgRes").showModal();});$("#resFim").addEventListener("click",function(){$("#dlgRes").close();});
 $("#atBtn").addEventListener("click",abrirAtiv);$("#atFim").addEventListener("click",function(){$("#dlgAt").close();});$("#atTipo").addEventListener("change",atCampos);$("#atDia").addEventListener("click",function(){atDia(!atDiaOn);});
 $("#atAdd").addEventListener("click",function(){var t=$("#atTipo").value,m=AT_MED.indexOf(t)>=0,e=$("#atErr");e.textContent="";
   var a={id:uid(),tipo:t,data:$("#atData").value,dia:atDiaOn,hi:atDiaOn?"":$("#atHi").value,hf:atDiaOn?"":$("#atHf").value,desc:$("#atDesc").value.trim()};
