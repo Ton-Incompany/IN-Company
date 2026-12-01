@@ -271,7 +271,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 21h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 22h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -343,7 +343,7 @@ function ehFeriado(d){
 }
 function pulaDia(d){return(pulaFds()&&(d.getDay()===0||d.getDay()===6))||ehFeriado(d);}
 try{var t0=localStorage.getItem("pb2b_tema");if(t0)document.documentElement.setAttribute("data-theme",t0);}catch(e){}
-function venda(it){return it.dataVenda||it.statusDesde||"";}
+function venda(it){if(it.status==="Concluída"||it.status==="Pré-venda concluída"){var m="";(it.agenda||[]).forEach(function(x){if(x&&x.d&&x.d>m)m=x.d;});if(m)return m;}return it.dataVenda||it.statusDesde||"";}
 function fmtc(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
 function pvContribs(it){var r=[],L=(it.agenda||[]).filter(vDef),b=it.vSoma?(Number(it.valorBase)||0):(L.length?0:(Number(it.valorVenda)||0));
   if(b>0)r.push({d:it.valorData||it.statusDesde||hoje(),v:b});L.forEach(function(x){if(Number(x.v)>0)r.push({d:x.vd||x.d||hoje(),v:Number(x.v)});});return r;}
@@ -474,7 +474,7 @@ function gLeg(o){var fr=o.fr||{},cts=(o.contatos||[]).map(gCt).filter(Boolean);i
   var tem=o.valorVenda!==null&&o.valorVenda!==undefined&&o.valorVenda!==""&&isFinite(Number(o.valorVenda));
   var valor=tem?Number(o.valorVenda):"";var vendida=o.status==="Concluída",cb=parseInt(o.colab,10);
   return[o.empresa||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha),(o.folha!=="nao"&&o.parcela)||"NÃO",snT(o.opto),o.repasse||"",cts[0]||"",cts[1]||"",cts.slice(2).join(" | "),
-    o.canal||"",gSerial(o.d1),fu?(fu.data+" "+fu.canal):"",gProx(o),vendida?"":(valor||""),vendida?valor:"",vendida?gSerial(o.dataVenda):"",o.condObs||""];}
+    o.canal||"",gSerial(o.d1),fu?(fu.data+" "+fu.canal):"",gProx(o),vendida?"":(valor||""),vendida?valor:"",vendida?gSerial(venda(o)):"",o.condObs||""];}
 function gResumo(){
   var de='IF($B$3="",DATE(2000,1,1),$B$3)',ate='IF($B$4="",DATE(2100,1,1),$B$4)';
   var v=[["A1","Resumo - IN Company Chilli Beans"],["A3","Vendas de (data):"],["A4","Vendas até (data):"],["C3","Preencha as datas para filtrar o período. Em branco = todo o período."],
@@ -701,7 +701,7 @@ function sincVal(it){
 function agConcluir(it){var L=agendaOf(it);if(!L.length||L.some(function(x){return!x.ok;}))return false;
   if(ehConc(it)||/^Encerrado/.test(it.status||""))return false;
   var pre=ehPre(it);if(!it.valorData)it.valorData=it.statusDesde||hoje();
-  it.status=pre?"Pré-venda concluída":"Concluída";it.statusDesde=hoje();if(pre)it.caminho="pre";else it.dataVenda=hoje();return true;}
+  it.status=pre?"Pré-venda concluída":"Concluída";it.statusDesde=hoje();if(pre)it.caminho="pre";else it.dataVenda=venda(it)||hoje();return true;}
 function agAuto(it){if(it.status==="Nova empresa"||it.status==="Em follow-up"){it.status="Em conversa";it.statusDesde=hoje();}}
 function save(it){sincVal(it);if(store)store.save(it);}
 
