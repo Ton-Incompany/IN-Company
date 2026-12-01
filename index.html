@@ -129,7 +129,7 @@ dialog label input{font-weight:400}
 .ag{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .ag .li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .ag .li.late{border-color:var(--btn)}.ag .li.due{border-color:var(--ac)}
-.ag .li.ok{opacity:.6}.ag .li.ok .t{text-decoration:line-through}
+.bd.mini{font-size:11px;padding:1px 7px}.ag .li.cai{border-color:var(--btn);color:var(--btn);background:transparent;opacity:1}.ag .li.cai .sm,.ag .li.cai .t{color:var(--btn);text-decoration:none}.ag .li.ok{opacity:.6}.ag .li.ok .t{text-decoration:line-through}
 .ag .li .t{flex:1;min-width:140px}
 .agrow{display:grid;grid-template-columns:150px 1fr 140px auto;gap:8px;margin-top:8px;align-items:end}
 @media(max-width:520px){.agrow{grid-template-columns:1fr}}
@@ -271,7 +271,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 20h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 21h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -745,6 +745,7 @@ function agendaOf(it){
   if(it.status==="Reunião agendada"&&it.reuniaoData&&!it.reuniaoFeita)a.push({d:it.reuniaoData,a:it.reuniaoAcao||"Reunião",ok:false,reu:true,i:-1});
   return a.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;});
 }
+function agCaiu(x){return/\bcaiu\b/i.test((x.a||"")+" "+(x.h||""));}
 function agPend(it){return agendaOf(it).filter(function(x){return!x.ok;});}
 function agProx(it){var p=agPend(it);return p.length?p[0]:null;}
 function agAlertas(L){var h0=hoje(),n=0,e=0;L.forEach(function(it){var k=agPend(it).filter(function(x){return x.d<=h0;}).length;if(k){n+=k;e++;}});return{acoes:n,empresas:e};}
@@ -760,7 +761,7 @@ function agBloco(it){
   if(!L.length)box.append(h("div",{class:"mu",text:"Nenhuma ação agendada."}));
   L.forEach(function(x){
     var key=it.id+"r"+(x.reu?"u":x.i),op=!!abertos[key];
-    var cls="li cp"+(x.ok?" ok":x.d<h0?" late":(x.d===h0||ehProx(x.d))?" due":"");
+    var cls="li cp"+(agCaiu(x)?" cai":x.ok?" ok":x.d<h0?" late":(x.d===h0||ehProx(x.d))?" due":"");
     var li=h("div",{class:cls});
     var txt=(x.ok?"✓ "+fmt(x.d):agRot(x.d))+" · "+x.a+(vDef(x)&&!ehPre(it)?" · "+brl(x.v):"");
     function alt(){abertos[key]=!op;render();}
@@ -1040,7 +1041,7 @@ function card(it){
     if(!ab)setTimeout(function(){var e=document.querySelector('[data-id="'+it.id+'"]');if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest",behavior:"smooth"});},60);}
   var el=h("div",{class:"item","data-id":it.id},
     h("div",{class:"hd",role:"button",tabindex:"0","aria-expanded":ab?"true":"false","aria-label":(ab?"Encolher ":"Abrir ")+it.empresa,style:"cursor:pointer",on:{click:alterna,keydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alterna();}}}},
-      selo(it),agSelo(it),h("strong",{text:it.empresa}),frTag(it),h("span",{class:"mu","aria-hidden":"true",text:ab?"▲":"▼"})));
+      selo(it),agSelo(it),h("strong",{text:it.empresa}),it.opto==="com"?h("span",{class:"bd mini",text:"Opto"}):null,it.folha==="sim"?h("span",{class:"bd mini",text:"Desconto em folha"}):null,frTag(it),h("span",{class:"mu","aria-hidden":"true",text:ab?"▲":"▼"})));
   if(!ab)return el;
   var st=h("select",{"aria-label":"Status de "+it.empresa,on:{change:function(e){
     it.status=e.target.value;it.statusDesde=hoje();if(it.status==="Pré-venda"||it.status==="Pré-venda concluída")it.caminho="pre";if(["Nova empresa","Em follow-up","Em conversa","Reunião agendada"].indexOf(it.status)>=0)it.caminho="";if(it.status==="Ação na empresa")it.caminho="acao";if(it.status==="Concluída")it.dataVenda=hoje();save(it);
