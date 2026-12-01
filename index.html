@@ -252,6 +252,8 @@ setTimeout(fechar,2800);
   </div></details>
   <details class="mn"><summary>Planilha do Google</summary><div class="mb">
     <p class="mu" id="gSt" style="margin:0 0 8px"></p>
+    <div class="acts"><button class="l" id="gReo" type="button" hidden>Conferir e reorganizar planilha agora</button></div>
+    <p class="mu" id="gReoMsg" style="margin:6px 0"></p>
     <div class="acts"><button class="p" id="gIn" type="button">Entrar com Google</button><button class="l" id="gOut" type="button" hidden>Sair da conta</button></div>
     <p class="mu" id="gErr1" style="color:#E30613"></p>
   </div></details>
@@ -269,7 +271,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 23h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 17h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -451,13 +453,13 @@ function gProx(o){var l=[];(o.agenda||[]).forEach(function(x){if(x&&x.d&&!x.ok)l
   if(o.status==="Reunião agendada"&&o.reuniaoData&&!o.reuniaoFeita)l.push([o.reuniaoData,o.reuniaoAcao||"Reunião"]);
   l.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0;});
   return l.length?(l[0][0].split("-").reverse().join("/")+" - "+l[0][1]):"";}
-var EMPH=["Empresa","Status","Franqueado","Região","Endereço","Colaboradores","Desconto em folha","Parcela","Opto","Repasse","Contato 1","Contato 2","Contato 3","Origem do 1º contato","1º contato","Último follow-up","Próxima ação","Valor a faturar","Valor faturado","Data da venda","Anotações livres"];
+var EMPH=["Empresa","Região","Endereço","Colaboradores","Desconto em folha","Parcela","Opto","Repasse da ação","Contato 1","Contato 2","Contato 3","Origem do 1º contato","1º contato","Último follow-up","Próxima ação","Valor a faturar","Valor faturado","Data da venda","Anotações livres"];
 function gCt(c){return[c.nome,c.cargo,c.telefone,c.email].filter(Boolean).join(" - ");}
 function gLeg(o){var fr=o.fr||{},cts=(o.contatos||[]).map(gCt).filter(Boolean);if(!cts.length&&o.contato)cts=[o.contato];
   var fu=(o.followups||[]).slice().sort(function(a,b){return a.data<b.data?1:-1;})[0];
   var tem=o.valorVenda!==null&&o.valorVenda!==undefined&&o.valorVenda!==""&&isFinite(Number(o.valorVenda));
   var valor=tem?Number(o.valorVenda):"";var vendida=o.status==="Concluída",cb=parseInt(o.colab,10);
-  return[o.empresa||"",o.status||"",fr.nome||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha),(o.folha!=="nao"&&o.parcela)||"NÃO",snT(o.opto),o.repasse||"",cts[0]||"",cts[1]||"",cts.slice(2).join(" | "),
+  return[o.empresa||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha),(o.folha!=="nao"&&o.parcela)||"NÃO",snT(o.opto),o.repasse||"",cts[0]||"",cts[1]||"",cts.slice(2).join(" | "),
     o.canal||"",gSerial(o.d1),fu?(fu.data+" "+fu.canal):"",gProx(o),vendida?"":(valor||""),vendida?valor:"",vendida?gSerial(o.dataVenda):"",o.condObs||""];}
 function gResumo(){
   var de='IF($B$3="",DATE(2000,1,1),$B$3)',ate='IF($B$4="",DATE(2100,1,1),$B$4)';
@@ -509,33 +511,58 @@ async function gLinha(id,col,sid,aba){
 async function gAll(){
   var sid=await gSid();
   var d=await gApi(GS+sid+"/values:batchGet?ranges=Empresas!A2:B&ranges=Config!A2:B&valueRenderOption=UNFORMATTED_VALUE");
-  var items=[],cf={};
-  ((d.valueRanges[0]&&d.valueRanges[0].values)||[]).forEach(function(r){if(r[0]&&r[1]){try{var o=JSON.parse(r[1]);o.id=String(r[0]);items.push(o);}catch(e){}}});
+  var items=[],cf={},bad=0;
+  ((d.valueRanges[0]&&d.valueRanges[0].values)||[]).forEach(function(r){if(r[0]&&r[1]){try{var o=JSON.parse(r[1]);o.id=String(r[0]);items.push(o);}catch(e){bad++;}}});
   ((d.valueRanges[1]&&d.valueRanges[1].values)||[]).forEach(function(r){if(r[0]){try{cf[r[0]]=JSON.parse(r[1]);}catch(e){}}});
-  try{await gMigra(sid,items,((d.valueRanges[0]&&d.valueRanges[0].values)||[]).length);}catch(e){}
+  G.migErr="";G.bad=bad;
+  try{await gMigra(sid,items,((d.valueRanges[0]&&d.valueRanges[0].values)||[]).length,false,bad);}catch(e){G.migErr=(e&&e.message)||String(e);}
+  try{gStatus();}catch(e){}
   relAuto();
   return{items:items,senha:cf.senha||null,app:cf.app||null,url:"https://docs.google.com/spreadsheets/d/"+sid};}
-var AGH=["id","DATA","EMPRESA","REGIÃO","ENDEREÇO","COLAB","FOLHA","PARCELA","HORARIO","OPTO","CONTATO","REPASSE PARA EMPRESA","STATUS","AÇÃO","FRANQUEADO","VALOR VENDIDO"];
+var AGH=["id","DATA","EMPRESA","REGIÃO","ENDEREÇO","COLAB","FOLHA","PARCELA","HORARIO","OPTO","CONTATO","REPASSE DA AÇÃO","STATUS","AÇÃO","FRANQUEADO","VALOR VENDIDO"];
 function snT(v){return v==="sim"||v==="com"?"SIM":v==="nao"||v==="sem"?"NÃO":v==="neg"?"NEGOCIAR COM A EMPRESA":"";}
 function gAgLinhas(o){var fr=o.fr||{},cts=(o.contatos||[]).map(function(c){return[c.nome,c.telefone].filter(Boolean).join(" - ");}).filter(Boolean),cb=parseInt(o.colab,10);
   return agendaOf(o).map(function(x){return[String(o.id),gSerial(x.d),o.empresa||"",o.reg||"",o.end||"",isNaN(cb)?(o.colab||""):cb,snT(o.folha||x.fo),(o.folha!=="nao"&&o.parcela)||"NÃO",x.h||"",snT(o.opto||x.op),cts[0]||o.contato||"",o.repasse||"",x.ok?"0 - FINALIZADO":"1 - PENDENTE",x.a||"",fr.nome||x.fr||"",vDef(x)?Number(x.v):""];});}
 function gTudoAg(items){var L=[];items.forEach(function(o){L=L.concat(gAgLinhas(o));});L.sort(function(a,b){return(a[1]||0)-(b[1]||0)||String(a[2]).localeCompare(String(b[2]),"pt-BR");});return L;}
-async function gMigra(sid,items,nlin){
+function gCol(n){var t="";while(n>0){var m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26);}return t;}
+function gN(v){return v===null||v===undefined?"":typeof v==="number"?String(v):String(v);}
+function gLin(r,n){var o=[];for(var i=0;i<n;i++)o.push(gN(r&&r[i]));return o.join("\u0001");}
+async function gMigra(sid,items,nlin,force,bad){
   var meta=await gApi(GS+sid+"?fields=sheets.properties(sheetId,title,index,hidden)"),P={};
   ((meta&&meta.sheets)||[]).forEach(function(z){P[z.properties.title]=z.properties;});
   if(!P.Empresas)return;
-  var cab=["id","dados (JSON)"].concat(EMPH);
-  var h=await gApi(GS+sid+"/values:batchGet?ranges="+encodeURIComponent("Empresas!A1:W1")+"&ranges="+encodeURIComponent(P.Agenda?"Agenda!A1:P1":"Config!A1"));
-  var vr=h.valueRanges||[],eh=((vr[0]&&vr[0].values)||[[]])[0]||[],ah=P.Agenda?(((vr[1]&&vr[1].values)||[[]])[0]||[]):null;
-  var empOk=JSON.stringify(eh)===JSON.stringify(cab),agOk=ah!==null&&JSON.stringify(ah)===JSON.stringify(AGH);
-  if(empOk&&agOk){G.agOk=true;G.agId=P.Agenda.sheetId;return;}
+  G.empId=P.Empresas.sheetId;
+  var cab=["id","dados (JSON)"].concat(EMPH),NE=cab.length,NA=AGH.length;
+  var q=["Empresas!A1:"+gCol(NE)];if(P.Agenda)q.push("Agenda!A1:"+gCol(NA));
+  var h=await gApi(GS+sid+"/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&"+q.map(function(x){return"ranges="+encodeURIComponent(x);}).join("&"));
+  var vr=h.valueRanges||[],er=(vr[0]&&vr[0].values)||[],ar=P.Agenda?((vr[1]&&vr[1].values)||[]):null;
+  var eh=er[0]||[],ah=ar?(ar[0]||[]):null;
+  var hOk=gLin(eh,NE)===gLin(cab,NE)&&eh.length===NE,aHOk=ah!==null&&gLin(ah,NA)===gLin(AGH,NA)&&ah.length===NA;
+  var empOk=hOk,agOk=aHOk;
+  if(hOk){
+    var ex={};items.forEach(function(o){ex[String(o.id)]=gLin(gLeg(o),NE-2);});
+    var at={},n=0,dif=false;
+    er.slice(1).forEach(function(r){if(r&&r[0]!==undefined&&r[0]!==""){n++;var id=String(r[0]);at[id]=gLin(r.slice(2),NE-2);}});
+    if(n!==items.length)dif=true;
+    else items.forEach(function(o){if(at[String(o.id)]!==ex[String(o.id)])dif=true;});
+    if(dif||force)empOk=false;
+    G.empHdr=true;
+  }
+  if(aHOk){
+    var ea=gTudoAg(items).map(function(r){return gLin(r,NA);}).sort(),aa=ar.slice(1).filter(function(r){return r&&r.length&&r[0]!==undefined&&r[0]!=="";}).map(function(r){return gLin(r,NA);}).sort();
+    if(ea.length!==aa.length||ea.some(function(x,i){return x!==aa[i];})||force)agOk=false;
+  }
+  G.empOk=hOk;
+  if(empOk&&agOk){G.agOk=true;G.agId=P.Agenda.sheetId;G.migInfo="ok";return;}
   if(!items.length&&nlin>0)return;
+  if(bad>0&&!force){throw new Error("há "+bad+" linha(s) da aba Empresas com dados ilegíveis; nada foi apagado");}
   var cor=function(r,g,b){return{red:r,green:g,blue:b};},eid=P.Empresas.sheetId,bu=function(rq){return gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:rq})});};
-  async function copia(nome,tit){if(P[tit]||!P[nome])return;
-    var c=await gApi(GS+sid+"/sheets/"+P[nome].sheetId+":copyTo",{method:"POST",body:JSON.stringify({destinationSpreadsheetId:sid})});
-    await bu([{updateSheetProperties:{properties:{sheetId:c.sheetId,title:tit,hidden:true},fields:"title,hidden"}}]);P[tit]={sheetId:c.sheetId,title:tit};}
-  if(!empOk)await copia("Empresas","Backup Empresas");
-  if(!agOk)await copia("Agenda","Backup Agenda");
+  async function copia(nome,tit){if(!P[nome])return;
+    try{if(P[tit])tit=tit+" "+hoje();if(P[tit])return;
+      var c=await gApi(GS+sid+"/sheets/"+P[nome].sheetId+":copyTo",{method:"POST",body:JSON.stringify({destinationSpreadsheetId:sid})});
+      await bu([{updateSheetProperties:{properties:{sheetId:c.sheetId,title:tit,hidden:true},fields:"title,hidden"}}]);P[tit]={sheetId:c.sheetId,title:tit};}catch(e){}}
+  if(!hOk)await copia("Empresas","Backup Empresas");
+  if(!aHOk)await copia("Agenda","Backup Agenda");
   var cab0=function(sh,n){return{repeatCell:{range:{sheetId:sh,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:n},cell:{userEnteredFormat:{backgroundColor:cor(.07,.07,.07),horizontalAlignment:"CENTER",textFormat:{bold:true,foregroundColor:cor(1,1,1)}}},fields:"userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)"}};};
   var larg=function(sh,c,w){return{updateDimensionProperties:{range:{sheetId:sh,dimension:"COLUMNS",startIndex:c,endIndex:c+1},properties:{pixelSize:w},fields:"pixelSize"}};};
   var nf=function(sh,c0,c1,tipo,pat){return{repeatCell:{range:{sheetId:sh,startRowIndex:1,startColumnIndex:c0,endColumnIndex:c1},cell:{userEnteredFormat:{numberFormat:{type:tipo,pattern:pat}}},fields:"userEnteredFormat.numberFormat"}};};
@@ -544,22 +571,23 @@ async function gMigra(sid,items,nlin){
     var L=items.slice().sort(function(a,b){return String(a.empresa||"").localeCompare(String(b.empresa||""),"pt-BR");}).map(function(o){return[String(o.id),JSON.stringify(o)].concat(gLeg(o));});
     await gApi(GS+sid+"/values/Empresas!A1?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[cab].concat(L)})});
     await gApi(GS+sid+"/values/"+encodeURIComponent("Empresas!A"+(L.length+2)+":Z")+":clear",{method:"POST",body:"{}"});
+    await gApi(GS+sid+"/values/"+encodeURIComponent("Empresas!"+gCol(NE+1)+"1:Z")+":clear",{method:"POST",body:"{}"});
     await bu([{repeatCell:{range:{sheetId:eid},cell:{userEnteredFormat:{}},fields:"userEnteredFormat"}},
-      {updateSheetProperties:{properties:{sheetId:eid,gridProperties:{frozenRowCount:1}},fields:"gridProperties.frozenRowCount"}},cab0(eid,23),
+      {updateSheetProperties:{properties:{sheetId:eid,gridProperties:{frozenRowCount:1}},fields:"gridProperties.frozenRowCount"}},cab0(eid,NE),
       {updateDimensionProperties:{range:{sheetId:eid,dimension:"COLUMNS",startIndex:1,endIndex:2},properties:{hiddenByUser:true},fields:"hiddenByUser"}},
-      larg(eid,2,220),larg(eid,4,150),larg(eid,6,300),larg(eid,12,230),larg(eid,13,230),larg(eid,14,230),larg(eid,22,300),
-      nf(eid,16,17,"DATE","dd/mm/yyyy"),nf(eid,21,22,"DATE","dd/mm/yyyy"),nf(eid,19,21,"CURRENCY","R$ #,##0.00")]);}
+      larg(eid,2,220),larg(eid,3,150),larg(eid,4,300),larg(eid,10,230),larg(eid,11,230),larg(eid,12,230),larg(eid,20,300),
+      nf(eid,14,15,"DATE","dd/mm/yyyy"),nf(eid,19,20,"DATE","dd/mm/yyyy"),nf(eid,17,19,"CURRENCY","R$ #,##0.00")]);G.empOk=true;}
   if(!agOk){
-    var nid=P.Agenda?1006:1004,rg=function(c0,c1,txt,tipo,c){return{addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:nid,startRowIndex:1,startColumnIndex:c0,endColumnIndex:c1}],booleanRule:{condition:{type:tipo,values:[{userEnteredValue:txt}]},format:{backgroundColor:c}}}}};};
+    var nid=[1004,1006,1007,1008,1009].filter(function(x){return!P.Agenda||P.Agenda.sheetId!==x;})[0],rg=function(c0,c1,txt,tipo,c){return{addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:nid,startRowIndex:1,startColumnIndex:c0,endColumnIndex:c1}],booleanRule:{condition:{type:tipo,values:[{userEnteredValue:txt}]},format:{backgroundColor:c}}}}};};
     var rq=[];if(P.Agenda)rq.push({deleteSheet:{sheetId:P.Agenda.sheetId}});
-    rq.push({addSheet:{properties:{sheetId:nid,title:"Agenda",index:0,gridProperties:{frozenRowCount:1}}}},cab0(nid,16),ocultaA(nid),
+    rq.push({addSheet:{properties:{sheetId:nid,title:"Agenda",index:0,gridProperties:{frozenRowCount:1}}}},cab0(nid,NA),ocultaA(nid),
       larg(nid,2,200),larg(nid,4,300),larg(nid,8,110),larg(nid,10,230),larg(nid,11,170),larg(nid,12,130),larg(nid,13,200),larg(nid,14,160),larg(nid,15,130),
       nf(nid,1,2,"DATE","dd/mm/yyyy"),nf(nid,15,16,"CURRENCY","R$ #,##0.00"),
       rg(6,12,"SIM","TEXT_EQ",cor(.78,.94,.8)),rg(6,12,"NÃO","TEXT_EQ",cor(.98,.8,.78)),rg(6,12,"NEGOCIAR","TEXT_CONTAINS",cor(1,.95,.6)),rg(12,13,"FINALIZADO","TEXT_CONTAINS",cor(.78,.94,.8)));
     await bu(rq);P.Agenda={sheetId:nid,title:"Agenda"};
     await gApi(GS+sid+"/values/Agenda!A1?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[AGH].concat(gTudoAg(items))})});}
   G.agId=P.Agenda.sheetId;G.agOk=true;
-  var vis=["Relatório","Agenda","Empresas"],oc=["Resumo","Config","Backup Empresas","Backup Agenda"],k=0,ord=[];
+  var vis=["Relatório","Agenda","Empresas"],oc=["Resumo","Config"].concat(Object.keys(P).filter(function(t){return/^Backup /.test(t);})),k=0,ord=[];
   vis.forEach(function(t){if(P[t]){ord.push({updateSheetProperties:{properties:{sheetId:P[t].sheetId,index:k++,hidden:false},fields:"index,hidden"}});}});
   oc.forEach(function(t){if(P[t]){ord.push({updateSheetProperties:{properties:{sheetId:P[t].sheetId,index:k++,hidden:true},fields:"index,hidden"}});}});
   await bu(ord);}
@@ -570,8 +598,16 @@ async function gAgSync(sid,o,del){
   var req=rows.reverse().map(function(i){return{deleteDimension:{range:{sheetId:G.agId||1004,dimension:"ROWS",startIndex:i,endIndex:i+1}}};});
   if(req.length)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:req})});
   var L=del?[]:gAgLinhas(o);
-  if(L.length)await gApi(GS+sid+"/values/Agenda!A1:P1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:L})});
-  if(req.length||L.length)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{sortRange:{range:{sheetId:G.agId||1004,startRowIndex:1,startColumnIndex:0,endColumnIndex:16},sortSpecs:[{dimensionIndex:1,sortOrder:"ASCENDING"}]}}]})});}
+  if(L.length)await gApi(GS+sid+"/values/Agenda!A1:"+gCol(AGH.length)+"1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:L})});
+  if(req.length||L.length)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{sortRange:{range:{sheetId:G.agId||1004,startRowIndex:1,startColumnIndex:0,endColumnIndex:AGH.length},sortSpecs:[{dimensionIndex:1,sortOrder:"ASCENDING"}]}}]})});}
+function gReorg(){return gFila(async function(){
+  var sid=await gSid();
+  var d=await gApi(GS+sid+"/values:batchGet?ranges=Empresas!A2:B&valueRenderOption=UNFORMATTED_VALUE");
+  var items=[],bad=0,rows=(d.valueRanges[0]&&d.valueRanges[0].values)||[];
+  rows.forEach(function(r){if(r[0]&&r[1]){try{var o=JSON.parse(r[1]);o.id=String(r[0]);items.push(o);}catch(e){bad++;}}});
+  if(bad)throw new Error(bad+" linha(s) com dados ilegíveis na aba Empresas; nada foi alterado");
+  await gMigra(sid,items,rows.length,true,0);
+  return items.length;});}
 function gFila(f){var p=G.fila.then(f);G.fila=p.catch(function(){});return p;}
 function gG(fn,a){
   if(fn==="getAll")return gAll();
@@ -580,12 +616,12 @@ function gG(fn,a){
   if(fn==="saveItem")return gFila(async function(){var o=a[0],sid=await gSid();
     var row=await gLinha(o.id,"A",sid,"Empresas");
     var nova=!row;if(!row){var d=await gApi(GS+sid+"/values/Empresas!A2:A");row=((d&&d.values)||[]).length+2;}
-    var linha=[String(o.id),JSON.stringify(o)].concat(gLeg(o));
-    await gApi(GS+sid+"/values/Empresas!A"+row+":W"+row+"?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[linha]})});
-    if(nova){try{await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{sortRange:{range:{sheetId:1001,startRowIndex:1,startColumnIndex:0,endColumnIndex:23},sortSpecs:[{dimensionIndex:2,sortOrder:"ASCENDING"}]}}]})});}catch(e){}}
+    var linha=[String(o.id),JSON.stringify(o)];if(G.empOk)linha=linha.concat(gLeg(o));
+    await gApi(GS+sid+"/values/Empresas!A"+row+":"+gCol(linha.length)+row+"?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[linha]})});
+    if(nova){try{await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{sortRange:{range:{sheetId:G.empId||1001,startRowIndex:1,startColumnIndex:0,endColumnIndex:EMPH.length+2},sortSpecs:[{dimensionIndex:2,sortOrder:"ASCENDING"}]}}]})});}catch(e){}}
     try{await gAgSync(sid,o,false);}catch(e){}relAuto();return true;});
   if(fn==="removeItem")return gFila(async function(){var sid=await gSid();var row=await gLinha(a[0],"A",sid,"Empresas");
-    if(row)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:1001,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});try{await gAgSync(sid,{id:a[0]},true);}catch(e){}relAuto();return true;});
+    if(row)await gApi(GS+sid+":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:G.empId||1001,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});try{await gAgSync(sid,{id:a[0]},true);}catch(e){}relAuto();return true;});
   if(fn==="saveCfg")return gFila(async function(){var sid=await gSid();var row=await gLinha(a[0],"A",sid,"Config");
     if(!row){var d=await gApi(GS+sid+"/values/Config!A2:A");row=((d&&d.values)||[]).length+2;}
     await gApi(GS+sid+"/values/Config!A"+row+":B"+row+"?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[[a[0],JSON.stringify(a[1])]]})});return true;});
@@ -948,9 +984,9 @@ function evtBloco(it){
   t.value=it.condObs||"";t.addEventListener("change",function(){it.condObs=t.value.trim();save(it);});
   return h("div",{class:"cgrid"},selC(it,"opto","Opto",[["","—"],["com","Sim"],["sem","Não"]]),selC(it,"folha","Desconto em folha",SN2),
     it.folha==="sim"?txtC(it,"parcela","Parcelas do pagamento","Ex.: NOV/DEZ",null,false,"w2"):null,
-    txtC(it,"repasse","Repasse para empresa","NÃO, 10%…","dlRep",false,"w2"),ehPre(it)?txtC(it,"qtd","Quantidade de produtos","Qtd",null,true):null,h("label",{class:"w2"},"Anotações livres",t),dl);}
+    txtC(it,"repasse","Repasse da ação","NÃO, 10%…","dlRep",false,"w2"),ehPre(it)?txtC(it,"qtd","Quantidade de produtos","Qtd",null,true):null,h("label",{class:"w2"},"Anotações livres",t),dl);}
 function evtResumo(it){var t=function(v){return v==="sim"||v==="com"?"Sim":v==="nao"||v==="sem"?"Não":"";};
-  return[t(it.opto)?"Opto: "+t(it.opto):"",t(it.folha)?"Folha: "+t(it.folha):"",it.repasse?"Repasse: "+it.repasse:"",it.condObs?"com anotações":""].filter(Boolean).join(" · ");}
+  return[t(it.opto)?"Opto: "+t(it.opto):"",t(it.folha)?"Folha: "+t(it.folha):"",it.repasse?"Repasse da ação: "+it.repasse:"",it.condObs?"com anotações":""].filter(Boolean).join(" · ");}
 function condBloco(it){
   return h("div",{class:"cgrid"},endC(it),txtC(it,"reg","Região","Automática pelo endereço"),txtC(it,"colab","Colaboradores","Qtd",null,true));}
 function condResumo(it){return[it.colab?it.colab+" colab.":"",it.reg||""].filter(Boolean).join(" · ");}
@@ -962,7 +998,7 @@ var IC_COPIA='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function textoCopia(it){
   var t=function(v){return v==="sim"||v==="com"?"Sim":v==="nao"||v==="sem"?"Não":"—";};
   var ag=agendaOf(it).filter(function(x){return!x.reu||true;}).map(function(x){return"  "+fmtc(x.d)+(x.h?" · "+x.h:"")+(x.a?" · "+x.a:"");});
-  return["Empresa: "+it.empresa,"Endereço: "+(it.end||"—"),"Agenda da ação:"+(ag.length?"\n"+ag.join("\n"):" —"),"Opto: "+t(it.opto),"Desconto em folha: "+t(it.folha),"Colaboradores: "+(it.colab||"—")].concat(it.repasse?["Repasse para empresa: "+it.repasse]:[],it.condObs?[it.condObs]:[]).join("\n");}
+  return["Empresa: "+it.empresa,"Endereço: "+(it.end||"—"),"Agenda da ação:"+(ag.length?"\n"+ag.join("\n"):" —"),"Opto: "+t(it.opto),"Desconto em folha: "+t(it.folha),"Colaboradores: "+(it.colab||"—")].concat(it.repasse?["Repasse da ação: "+it.repasse]:[],it.condObs?[it.condObs]:[],["Franqueado: "+((it.fr&&it.fr.nome&&String(it.fr.nome).trim())||"a definir")]).join("\n");}
 function copiarEmp(txt,btn){
   function ok(){btn.innerHTML=IC_OK+'<span style="margin-left:6px;font-size:13px">Copiado</span>';btn.title="Copiado";setTimeout(function(){btn.innerHTML=IC_COPIA;btn.title="Copiar dados da empresa";},1800);}
   function manual(){var d=h("dialog",{}),ta=h("textarea",{rows:"7",readonly:"readonly",style:"width:100%;box-sizing:border-box;font-size:16px"});ta.value=txt;
@@ -1546,12 +1582,17 @@ function abrirG(){var d=document.getElementById("dlgG");if(!d||d.open)return;
   document.getElementById("lgErr").textContent="";d.showModal();}
 function gStatus(){var s=document.getElementById("gSt");if(!s)return;var on=API&&API.google;
   s.textContent=on?("Conectado como "+(GST&&GST.email||"conta Google")+". Os dados são salvos na planilha “"+GNOME+"” do seu Drive."):"Não conectado. Entre com a sua conta Google para criar e usar a sua planilha.";
+  var rb=document.getElementById("gReo");if(rb)rb.hidden=!on;var rm=document.getElementById("gReoMsg");if(rm&&on&&G.migErr){rm.style.color="#E30613";rm.textContent="Atenção: a planilha não foi reorganizada ("+G.migErr+"). Toque em Conferir e reorganizar.";}
   document.getElementById("gIn").hidden=!!on;document.getElementById("gOut").hidden=!on;
   }
 document.getElementById("gIn").addEventListener("click",function(){gEntrar(this,document.getElementById("gErr1"));});
 document.getElementById("gIn2").addEventListener("click",function(){gEntrar(this,document.getElementById("lgErr"));});
 document.getElementById("lgNo").addEventListener("click",function(){document.getElementById("dlgG").close();});
 document.getElementById("gOut").addEventListener("click",gSair);
+document.getElementById("gReo").addEventListener("click",async function(){var b=this,m=document.getElementById("gReoMsg"),r=b.textContent;b.disabled=true;b.textContent="Reorganizando…";m.style.color="";m.textContent="";
+  try{var n=await gReorg();G.migErr="";m.style.color="#1b9e4b";m.textContent="Pronto: "+n+" empresa(s) organizadas nas abas Agenda e Empresas. Os dados antigos ficaram em abas ocultas “Backup”.";}
+  catch(e){m.style.color="#E30613";m.textContent="Não consegui reorganizar: "+((e&&e.message)||e);}
+  b.disabled=false;b.textContent=r;});
 </script>
 <script>
 function pm(t,ok){var m=document.getElementById("pMsg");m.textContent=t;m.style.fontWeight="700";var g=document.getElementById("sMsg");if(g){g.textContent=t;g.style.fontWeight="700";g.style.color=ok===false?"#E30613":ok===true?"#1b9e4b":"";}m.style.color=ok===false?"#E30613":ok===true?"#1b9e4b":"";try{m.scrollIntoView({block:"nearest"});}catch(e){}}
