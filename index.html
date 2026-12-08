@@ -197,13 +197,12 @@ setTimeout(fechar,2800);
 <dialog id="dlgF">
   <h2 id="dlgFT" style="margin:0 0 4px;font-size:20px">Adicionar franqueado</h2>
   <label for="gNome">Franqueado</label><input id="gNome" type="text" list="dlFrN" autocomplete="off"><datalist id="dlFrN"></datalist>
+  <div style="margin-top:10px;font-weight:600">SAP e loja</div><div class="mu" style="margin:0 0 4px">Pode haver mais de um SAP por franqueado; cada um com a sua loja.</div><div id="gSaps"></div><div class="acts" style="margin:6px 0"><button class="l" id="gSapAdd" type="button">+ Adicionar SAP</button></div>
   <label for="gCanal">Canal</label><select id="gCanal"><option value="">Selecione</option><option value="Mono">Mono</option><option value="Mega">Mega</option><option value="Multi">Multi</option></select>
   <label for="gCons">Consultor responsável</label><input id="gCons" type="text" list="dlCons" autocomplete="off"><datalist id="dlCons"></datalist>
   <label for="gUf">Estado</label><select id="gUf"></select>
   <label for="gCid">Cidade</label><input id="gCid" type="text">
   <label for="gTel">Telefone</label><input id="gTel" type="tel">
-  <label for="gSap">SAP</label><input id="gSap" type="text">
-  <label for="gLoja">Nome da loja</label><input id="gLoja" type="text">
   <div class="err" id="gErr" role="alert"></div>
   <div class="acts"><button class="p" id="gOk">Salvar</button><button id="gNo">Cancelar</button><button class="l" id="gRm">Remover franqueado</button></div>
 </dialog>
@@ -251,7 +250,7 @@ setTimeout(fechar,2800);
     <div class="acts"><button class="l" id="sAdd">+ Adicionar toque</button><button class="l" id="sRest">Restaurar padrão</button></div>
   </div></details>
   <details class="mn"><summary>Planilha do Google</summary><div class="mb">
-    <p class="mu" id="gSt" style="margin:0 0 8px"></p>
+    <p class="mu" id="gStG" style="margin:0 0 8px"></p>
     <div class="acts"><button class="l" id="gReo" type="button" hidden>Conferir e reorganizar planilha agora</button></div>
     <p class="mu" id="gReoMsg" style="margin:6px 0"></p>
     <div class="acts"><button class="p" id="gIn" type="button">Entrar com Google</button><button class="l" id="gOut" type="button" hidden>Sair da conta</button></div>
@@ -271,7 +270,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 08/12/2026 · 16h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 08/12/2026 · 18h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -728,7 +727,7 @@ function passaF(it){
 function baseLista(){
   var q=$("#busca").value.trim().toLowerCase();
   return items.filter(function(it){
-    var fr=it.fr||{};var txt=[it.empresa,fr.nome,fr.sap,fr.loja,fr.consultor,fr.cidade].concat((it.contatos||[]).map(function(c){return c.nome})).join(" ").toLowerCase();
+    var fr=it.fr||{};var txt=[it.empresa,fr.nome,sapsOf(fr).map(function(z){return z.sap+" "+z.loja}).join(" "),fr.consultor,fr.cidade].concat((it.contatos||[]).map(function(c){return c.nome})).join(" ").toLowerCase();
     return(!q||txt.indexOf(q)>=0)&&passaF(it);});
 }
 /* ---------- agenda de ações ---------- */
@@ -896,13 +895,12 @@ function frBox(it){
   if(!f){box.append(h("div",{class:"mu",text:"Ainda não definido"}),h("div",{class:"acts"},h("button",{class:"l",text:"+ Adicionar franqueado",on:{click:function(){abrirFr(it);}}})));return box;}
   var tel=(f.telefone||"").replace(/\D/g,"");
   box.append(h("div",{class:"row",style:"font-weight:600",text:f.nome}));
+  sapsOf(f).forEach(function(z){box.append(h("div",{class:"row mu",text:[z.sap?"SAP "+z.sap:"",z.loja?"Loja "+z.loja:""].filter(Boolean).join(" · ")}));});
   if(f.canal)box.append(h("div",{class:"row"},h("span",{class:"bd",text:"Canal "+f.canal})));
   if(f.consultor)box.append(h("div",{class:"row mu",text:"Consultor: "+f.consultor}));
-  if(f.loja)box.append(h("div",{class:"row mu",text:"Loja: "+f.loja}));
   var loc=[f.cidade,f.uf].filter(Boolean).join(" / ");
   if(loc)box.append(h("div",{class:"row mu",text:"Local: "+loc}));
   else if(f.regiao)box.append(h("div",{class:"row mu",text:"Região: "+f.regiao}));
-  if(f.sap)box.append(h("div",{class:"row mu",text:"SAP: "+f.sap}));
   if(f.telefone)box.append(h("div",{class:"row mu"},h("a",{href:"tel:"+tel,text:f.telefone}),tel.length>=10?" · ":null,tel.length>=10?h("a",{href:"https://wa.me/55"+tel,target:"_blank",rel:"noopener",text:"WhatsApp"}):null));
   box.append(h("div",{class:"acts"},h("button",{class:"l",text:"Editar franqueado",on:{click:function(){abrirFr(it);}}})));
   return box;
@@ -1101,10 +1099,17 @@ var frId=null;
 var UFS=[["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 function ufDe(t){t=String(t||"").trim().toLowerCase();var r="";UFS.forEach(function(u){if(u[0].toLowerCase()===t||u[1].toLowerCase()===t)r=u[0];});return r;}
 function consultores(){var o={};items.forEach(function(it){var c=((it.fr&&it.fr.consultor)||"").trim();if(c)o[c]=1;});return Object.keys(o).sort(function(a,b){return a.localeCompare(b,"pt-BR");});}
+function sapsOf(f){f=f||{};if(f.saps&&f.saps.length)return f.saps.filter(function(z){return z&&(z.sap||z.loja);});return(f.sap||f.loja)?[{sap:f.sap||"",loja:f.loja||""}]:[];}
+function gSapRow(v){v=v||{};var r=h("div",{style:"display:flex;gap:8px;align-items:center;margin:0 0 6px"});
+  var a=h("input",{type:"text",placeholder:"SAP","aria-label":"SAP",style:"flex:1;min-width:0"}),l=h("input",{type:"text",placeholder:"Nome da loja","aria-label":"Nome da loja",style:"flex:2;min-width:0"});
+  a.value=v.sap||"";l.value=v.loja||"";r.append(a,l,h("button",{class:"l",type:"button",text:"✕","aria-label":"Remover este SAP",style:"flex:none",on:{click:function(){r.remove();}}}));r._a=a;r._l=l;return r;}
+function gSapsSet(L){var B=$("#gSaps");B.textContent="";(L.length?L:[{}]).forEach(function(z){B.append(gSapRow(z));});}
+function gSapsGet(){return[].map.call($("#gSaps").children,function(r){return{sap:r._a.value.trim(),loja:r._l.value.trim()};}).filter(function(z){return z.sap||z.loja;});}
+$("#gSapAdd").addEventListener("click",function(){$("#gSaps").append(gSapRow({}));});
 var gCop="";
 function frCopiar(){var n=$("#gNome").value.trim().toLowerCase();if(!n||n===gCop)return;
   var o=items.find(function(x){return x.id!==frId&&x.fr&&x.fr.nome&&x.fr.nome.trim().toLowerCase()===n;});if(!o)return;
-  gCop=n;var f=o.fr;$("#gNome").value=f.nome;$("#gCanal").value=f.canal||"";$("#gCons").value=f.consultor||"";$("#gUf").value=f.uf||ufDe(f.regiao)||"";$("#gCid").value=f.cidade||"";$("#gTel").value=f.telefone||"";$("#gSap").value=f.sap||"";$("#gLoja").value=f.loja||"";
+  gCop=n;var f=o.fr;$("#gNome").value=f.nome;$("#gCanal").value=f.canal||"";$("#gCons").value=f.consultor||"";$("#gUf").value=f.uf||ufDe(f.regiao)||"";$("#gCid").value=f.cidade||"";$("#gTel").value=f.telefone||"";gSapsSet(sapsOf(f));
   var e=$("#gErr");e.style.color="var(--ok)";e.textContent="Dados copiados do franqueado já cadastrado: "+f.nome+".";}
 $("#gNome").addEventListener("input",frCopiar);$("#gNome").addEventListener("change",frCopiar);
 function abrirFr(it){
@@ -1113,14 +1118,14 @@ function abrirFr(it){
   $("#dlgFT").textContent=it.fr?"Editar franqueado":"Adicionar franqueado";
   $("#gNome").value=f.nome||"";$("#gCanal").value=f.canal||"";$("#gCons").value=f.consultor||"";
   $("#gUf").value=f.uf||ufDe(f.regiao);$("#gCid").value=f.cidade||"";
-  $("#gTel").value=f.telefone||"";$("#gSap").value=f.sap||"";$("#gLoja").value=f.loja||"";
+  $("#gTel").value=f.telefone||"";gSapsSet(sapsOf(f));
   var dl=$("#dlCons");dl.textContent="";consultores().forEach(function(c){dl.append(h("option",{value:c}));});
   $("#gRm").style.display=it.fr?"inline-block":"none";$("#gErr").textContent="";$("#dlgF").showModal();
 }
 $("#gOk").addEventListener("click",function(){
   var it=items.find(function(x){return x.id===frId});if(!it)return;
   var uf=$("#gUf").value,old=it.fr||{};
-  var f={nome:$("#gNome").value.trim(),canal:$("#gCanal").value,consultor:$("#gCons").value.trim(),uf:uf,cidade:$("#gCid").value.trim(),regiao:uf?"":(old.regiao||""),telefone:$("#gTel").value.trim(),sap:$("#gSap").value.trim(),loja:$("#gLoja").value.trim()};
+  var f={nome:$("#gNome").value.trim(),canal:$("#gCanal").value,consultor:$("#gCons").value.trim(),uf:uf,cidade:$("#gCid").value.trim(),regiao:uf?"":(old.regiao||""),telefone:$("#gTel").value.trim()};var sp=gSapsGet();f.saps=sp;f.sap=sp[0]?sp[0].sap:"";f.loja=sp[0]?sp[0].loja:"";
   if(!f.nome){$("#gErr").style.color="";$("#gErr").textContent="Informe o nome do franqueado.";return;}
   it.fr=f;save(it);$("#dlgF").close();
 });
@@ -1444,7 +1449,7 @@ function csvDados(lista){
   var rows=[["Empresa","LinkedIn da empresa","Franqueado","Canal","Consultor","Estado","Cidade","Telefone do franqueado","SAP","Nome da loja","Origem do 1º contato","Data de cadastro","1º contato","Status","Reunião","Data da venda","Valor a faturar","Valor faturado","Contatos","Follow-ups","Próxima ação (data)","Próxima ação"]];
   lista.forEach(function(it){
     var fr=it.fr||{},conc=it.status==="Concluída";
-    rows.push([it.empresa,it.linkedin,fr.nome,fr.canal,fr.consultor,fr.uf||ufDe(fr.regiao),fr.cidade,fr.telefone,fr.sap,fr.loja,it.canal,it.criado?ymd(new Date(it.criado)):"",it.d1,it.status,it.reuniaoData,conc?venda(it):"",conc?"":it.valorVenda,conc?it.valorVenda:"",
+    rows.push([it.empresa,it.linkedin,fr.nome,fr.canal,fr.consultor,fr.uf||ufDe(fr.regiao),fr.cidade,fr.telefone,sapsOf(fr).map(function(z){return z.sap}).filter(Boolean).join("; "),sapsOf(fr).map(function(z){return z.loja}).filter(Boolean).join("; "),it.canal,it.criado?ymd(new Date(it.criado)):"",it.d1,it.status,it.reuniaoData,conc?venda(it):"",conc?"":it.valorVenda,conc?it.valorVenda:"",
       (it.contatos||[]).map(function(c){return[c.nome,c.cargo,c.telefone,c.email,c.linkedin].filter(Boolean).join(" / ")}).join(" | "),
       (it.followups||[]).map(function(f){return f.data+" "+f.canal+(f.nota?": "+f.nota:"")}).join(" | "),(agProx(it)||{}).d||"",(agProx(it)||{}).a||""]);});
   return"\ufeff"+rows.map(function(r){return r.map(q).join(";")}).join("\r\n");
@@ -1646,7 +1651,7 @@ $("#relSh").addEventListener("click",relGravar);
 function abrirG(){var d=document.getElementById("dlgG");if(!d||d.open)return;
   var t=document.getElementById("gTxt");t.textContent=GST&&GST.email?("Continue como "+GST.email+" para voltar a salvar na sua planilha."):"Entre com a sua conta Gmail. O app cria a sua planilha no seu Google Drive e salva tudo nela, sem precisar de mais nada.";
   document.getElementById("lgErr").textContent="";d.showModal();}
-function gStatus(){var s=document.getElementById("gSt");if(!s)return;var on=API&&API.google;
+function gStatus(){var s=document.getElementById("gStG");if(!s)return;var on=API&&API.google;
   s.textContent=on?("Conectado como "+(GST&&GST.email||"conta Google")+". Os dados são salvos na planilha “"+GNOME+"” do seu Drive."):"Não conectado. Entre com a sua conta Google para criar e usar a sua planilha.";
   var rb=document.getElementById("gReo");if(rb)rb.hidden=!on;var rm=document.getElementById("gReoMsg");if(rm&&on&&G.migErr){rm.style.color="#E30613";rm.textContent="Atenção: a planilha não foi reorganizada ("+G.migErr+"). Toque em Conferir e reorganizar.";}
   document.getElementById("gIn").hidden=!!on;document.getElementById("gOut").hidden=!on;
