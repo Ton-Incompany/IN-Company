@@ -81,7 +81,7 @@ dialog input,dialog select{width:100%}
 .hd strong{flex:1;font-size:17px}
 .bd{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--mu)}
 .bd.due{border-color:var(--ac);color:var(--ac)}
-.bd.late{background:var(--btn);border-color:var(--btn);color:#fff}
+.bd.andam{border-color:#C99A00;color:#C99A00}.ag .li.andam{border-color:#C99A00}.bd.late{background:var(--btn);border-color:var(--btn);color:#fff}
 .bd.ok{border-color:var(--ok);color:var(--ok)}
 .rot{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--inp);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0 0}
 .btnlike{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;color:var(--fg);text-decoration:none}
@@ -196,7 +196,7 @@ setTimeout(fechar,2800);
 
 <dialog id="dlgF">
   <h2 id="dlgFT" style="margin:0 0 4px;font-size:20px">Adicionar franqueado</h2>
-  <label for="gNome">Franqueado</label><input id="gNome" type="text">
+  <label for="gNome">Franqueado</label><input id="gNome" type="text" list="dlFrN" autocomplete="off"><datalist id="dlFrN"></datalist>
   <label for="gCanal">Canal</label><select id="gCanal"><option value="">Selecione</option><option value="Mono">Mono</option><option value="Mega">Mega</option><option value="Multi">Multi</option></select>
   <label for="gCons">Consultor responsável</label><input id="gCons" type="text" list="dlCons" autocomplete="off"><datalist id="dlCons"></datalist>
   <label for="gUf">Estado</label><select id="gUf"></select>
@@ -271,7 +271,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 01/12/2026 · 22h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 08/12/2026 · 16h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -283,7 +283,7 @@ function norm(){items.forEach(function(it){if(it.fr&&it.fr.fonte){it.canal=it.fr
 var CANAIS=["LinkedIn","WhatsApp","Indicação","Visita","RLopes","Prospecção Franqueado","Prospecção Ton"];
 var FUCANAIS=["LinkedIn","E-mail","Ligação","WhatsApp","Reunião","Visita"];
 var INTERVALO={"Em conversa":3,"Em orçamento":2};
-var TABS=[["followup","Follow-up"],["agenda","Agendadas"],["novas","Novas empresas"],["conversa","Em conversa"],["reuniao","Reunião agendada"],["prevenda","Pré-venda"],["acaoemp","Ação na empresa"],["orcamento","Em orçamento"],["vendas","Concluídas"],["todas","Todas"]];
+var TABS=[["followup","Follow-up"],["agenda","Agendadas"],["novas","Novas empresas"],["conversa","Em conversa"],["reuniao","Reunião agendada"],["prevenda","Pré-venda"],["acaoemp","Ação na empresa"],["orcamento","Em orçamento"],["vendas","Concluídas"],["feedback","Feedback pós ação"],["todas","Todas"]];
 var items=[],store=null,abertos={},delId=null,editId=null,tab="followup";
 var $=function(s){return document.querySelector(s)};
 function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(k==="on"){for(var ev in a.on)e.addEventListener(ev,a.on[ev]);}else if(k==="text"){e.textContent=a[k];}else e.setAttribute(k,a[k]);}
@@ -736,6 +736,7 @@ function temVal(it){return it.valorVenda!==null&&it.valorVenda!==undefined&&it.v
 function aguardaFat(it){return it.status==="Concluída"&&!temVal(it);}
 function naAba(it,k){
   if(k==="vendas")return ehConc(it);
+  if(k==="feedback")return ehConc(it)&&!String(it.feedback||"").trim();
   if(k==="orcamento")return it.status==="Em orçamento";
   if(k==="agenda")return!ehConc(it)&&!/^Encerrado/.test(it.status||"")&&agPend(it).length>0;
   return it.status===STMAP[k];
@@ -753,17 +754,18 @@ function proxUtil(){var d=dt(hoje());d.setDate(d.getDate()+1);var n=0;while(pula
 function ehProx(d){return d>hoje()&&d<=proxUtil();}
 function amanha(){var d=dt(hoje());d.setDate(d.getDate()+1);return ymd(d);}
 function agAmanha(L){var r=[];L.forEach(function(it){agPend(it).forEach(function(x){if(!x.reu&&ehProx(x.d))r.push({it:it,x:x});});});return r;}
-function agRot(d){var h0=hoje();return d<h0?"Atrasada · "+fmt(d):d===h0?"Hoje":ehProx(d)?(d===amanha()?"Amanhã · ":"Próximo dia útil · ")+fmt(d):fmt(d);}
-function agSelo(it){var p=agPend(it).filter(function(x){return!x.reu;})[0];if(!p)return null;var h0=hoje();return h("span",{class:"bd"+(p.d<h0?" late":(p.d===h0||ehProx(p.d))?" due":""),text:"Ação "+(p.d<h0?"atrasada":p.d===h0?"hoje":ehProx(p.d)?(p.d===amanha()?"amanhã":"em 1 dia útil"):fmt(p.d))});}
+function agAnd(it){var L=agendaOf(it).filter(function(x){return!x.reu;});if(!L.some(function(x){return!x.ok;}))return false;var h0=hoje(),mn="9999",mx="";L.forEach(function(x){if(x.d<mn)mn=x.d;if(x.d>mx)mx=x.d;});return mn<=h0&&h0<=mx;}
+function agRot(d,and){var h0=hoje();return d<h0?(and?"Em andamento · ":"Atrasada · ")+fmt(d):d===h0?"Hoje":ehProx(d)?(d===amanha()?"Amanhã · ":"Próximo dia útil · ")+fmt(d):fmt(d);}
+function agSelo(it){var p=agPend(it).filter(function(x){return!x.reu;})[0];if(!p)return null;var h0=hoje();if(agAnd(it))return h("span",{class:"bd andam",text:"Em andamento"});return h("span",{class:"bd"+(p.d<h0?" late":(p.d===h0||ehProx(p.d))?" due":""),text:"Ação "+(p.d<h0?"atrasada":p.d===h0?"hoje":ehProx(p.d)?(p.d===amanha()?"amanhã":"em 1 dia útil"):fmt(p.d))});}
 function agBloco(it){
   var box=h("div",{class:"ag"},h("div",{class:"row mu",style:"font-weight:600",text:"Ações agendadas"}));
-  var L=agendaOf(it),h0=hoje();
+  var L=agendaOf(it),h0=hoje(),and=agAnd(it);
   if(!L.length)box.append(h("div",{class:"mu",text:"Nenhuma ação agendada."}));
   L.forEach(function(x){
     var key=it.id+"r"+(x.reu?"u":x.i),op=!!abertos[key];
-    var cls="li cp"+(agCaiu(x)?" cai":x.ok?" ok":x.d<h0?" late":(x.d===h0||ehProx(x.d))?" due":"");
+    var cls="li cp"+(agCaiu(x)?" cai":x.ok?" ok":and&&x.d<=h0?" andam":x.d<h0?" late":(x.d===h0||ehProx(x.d))?" due":"");
     var li=h("div",{class:cls});
-    var txt=(x.ok?"✓ "+fmt(x.d):agRot(x.d))+" · "+x.a+(vDef(x)&&!ehPre(it)?" · "+brl(x.v):"");
+    var txt=(x.ok?"✓ "+fmt(x.d):agRot(x.d,and))+" · "+x.a+(vDef(x)&&!ehPre(it)?" · "+brl(x.v):"");
     function alt(){abertos[key]=!op;render();}
     var smD=h("div",{class:"sm",role:"button",tabindex:"0","aria-expanded":op?"true":"false",title:txt,text:txt.replace(/ · R\$[^·]*$/,"")+(op?"  ▲":"  ▼"),on:{click:alt,keydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alt();}}}});
     var vi=null;
@@ -820,6 +822,7 @@ function addAg(x){
 }
 function visTab(v){
   if(tab==="vendas"){var de=vDe,ate=vAte;return v.filter(function(it){if(!naAba(it,"vendas")||!passaF(it))return false;var d=venda(it);return(!de||d>=de)&&(!ate||d<=ate);}).sort(function(a,b){return venda(b)<venda(a)?-1:1});}
+  if(tab==="feedback")return v.filter(function(it){return naAba(it,"feedback")&&passaF(it);}).sort(function(a,b){return venda(b)<venda(a)?-1:1;});
   if(tab==="agenda")return v.filter(function(it){return naAba(it,"agenda");}).sort(function(a,b){var x=agProx(a)?agProx(a).d:"9999-12-31",y=agProx(b)?agProx(b).d:"9999-12-31";return x<y?-1:x>y?1:0;});
   if(tab==="followup")return v.filter(devido).sort(function(a,b){return atraso(b)-atraso(a)});
   var map=STMAP;
@@ -835,7 +838,7 @@ function visiveis(){
 function contar(k){
   var L=baseLista();
   if(k==="followup")return L.filter(devido).length;
-  if(k==="agenda")return L.filter(function(it){return naAba(it,"agenda");}).length;
+  if(k==="agenda"||k==="feedback")return L.filter(function(it){return naAba(it,k);}).length;
   var map=STMAP;
   return map[k]?L.filter(function(it){return naAba(it,k)}).length:L.length;
 }
@@ -877,12 +880,17 @@ function render(){
   var v=visiveis();
   var R=$("#res");R.textContent="";
   if(tab==="vendas")R.textContent=v.length+(v.length===1?" venda":" vendas")+" no período";
-  if(!v.length){var m={hoje:"Nenhum follow-up pendente hoje.",vendas:"Nenhuma venda concluída no período.",novas:"Nenhuma empresa nova aguardando o primeiro contato.",agenda:"Nenhuma ação agendada.",followup:"Nenhum follow-up programado para hoje.",conversa:"Nenhuma empresa em conversa.",reuniao:"Nenhuma reunião agendada.",orcamento:"Nenhuma empresa em orçamento.",todas:"Nenhuma empresa cadastrada ainda. Clique em “Nova empresa”."};
+  if(!v.length){var m={feedback:"Nenhuma empresa aguardando feedback pós ação.",hoje:"Nenhum follow-up pendente hoje.",vendas:"Nenhuma venda concluída no período.",novas:"Nenhuma empresa nova aguardando o primeiro contato.",agenda:"Nenhuma ação agendada.",followup:"Nenhum follow-up programado para hoje.",conversa:"Nenhuma empresa em conversa.",reuniao:"Nenhuma reunião agendada.",orcamento:"Nenhuma empresa em orçamento.",todas:"Nenhuma empresa cadastrada ainda. Clique em “Nova empresa”."};
     L.append(h("div",{class:"empty",text:m[tab]}));return;}
   v.forEach(function(it){L.append(card(it));});
 }
 
 /* ---------- cartão ---------- */
+function feedBox(it){
+  var t=h("textarea",{rows:"3","aria-label":"Feedback da empresa pós ação",placeholder:"Como foi a ação? O que a empresa e os colaboradores disseram?",style:"width:100%;box-sizing:border-box"});t.value=it.feedback||"";
+  t.addEventListener("change",function(){it.feedback=t.value.trim();save(it);});
+  return h("label",{class:"vl",style:"display:block;margin-top:10px"},h("span",{class:"mu",style:"font-weight:600",text:"Feedback da empresa pós ação"}),t,
+    h("span",{class:"mu",text:it.feedback&&it.feedback.trim()?"Feedback registrado · a empresa fica só em Concluídas.":"Ao salvar o feedback, a empresa sai da aba Feedback pós ação e fica só em Concluídas."}));}
 function frBox(it){
   var f=it.fr,box=h("div",{class:"fr"},h("h4",{text:"Franqueado"}));
   if(!f){box.append(h("div",{class:"mu",text:"Ainda não definido"}),h("div",{class:"acts"},h("button",{class:"l",text:"+ Adicionar franqueado",on:{click:function(){abrirFr(it);}}})));return box;}
@@ -1067,6 +1075,7 @@ function card(it){
     h("div",{style:"display:flex;justify-content:flex-end;margin-top:6px"},copiaBtn(it)),
     h("div",{class:"nm",style:"margin-top:6px"},st,(ehPre(it)||it.status==="Concluída"||(it.agenda||[]).length)?valorCampo(it):null),
     h("div",{class:"cols"},left,frBox(it)),
+    ehConc(it)?feedBox(it):null,
     h("div",{class:"acts"},
       h("button",{class:"l",on:{click:function(){abrir(it);}},text:"Editar"}),
       h("button",{class:"l",on:{click:function(){confirmar("Excluir a empresa "+it.empresa+" e todo o histórico? Não dá para desfazer.",function(){store.remove(it.id);});}},text:"Excluir"})));
@@ -1092,8 +1101,15 @@ var frId=null;
 var UFS=[["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 function ufDe(t){t=String(t||"").trim().toLowerCase();var r="";UFS.forEach(function(u){if(u[0].toLowerCase()===t||u[1].toLowerCase()===t)r=u[0];});return r;}
 function consultores(){var o={};items.forEach(function(it){var c=((it.fr&&it.fr.consultor)||"").trim();if(c)o[c]=1;});return Object.keys(o).sort(function(a,b){return a.localeCompare(b,"pt-BR");});}
+var gCop="";
+function frCopiar(){var n=$("#gNome").value.trim().toLowerCase();if(!n||n===gCop)return;
+  var o=items.find(function(x){return x.id!==frId&&x.fr&&x.fr.nome&&x.fr.nome.trim().toLowerCase()===n;});if(!o)return;
+  gCop=n;var f=o.fr;$("#gNome").value=f.nome;$("#gCanal").value=f.canal||"";$("#gCons").value=f.consultor||"";$("#gUf").value=f.uf||ufDe(f.regiao)||"";$("#gCid").value=f.cidade||"";$("#gTel").value=f.telefone||"";$("#gSap").value=f.sap||"";$("#gLoja").value=f.loja||"";
+  var e=$("#gErr");e.style.color="var(--ok)";e.textContent="Dados copiados do franqueado já cadastrado: "+f.nome+".";}
+$("#gNome").addEventListener("input",frCopiar);$("#gNome").addEventListener("change",frCopiar);
 function abrirFr(it){
-  frId=it.id;var f=it.fr||{};
+  frId=it.id;var f=it.fr||{};gCop=(f.nome||"").trim().toLowerCase();$("#gErr").style.color="";
+  var dn=$("#dlFrN");dn.textContent="";var vis={};items.forEach(function(x){var n=x.fr&&x.fr.nome&&x.fr.nome.trim();if(n&&!vis[n.toLowerCase()]){vis[n.toLowerCase()]=1;dn.append(h("option",{value:n}));}});
   $("#dlgFT").textContent=it.fr?"Editar franqueado":"Adicionar franqueado";
   $("#gNome").value=f.nome||"";$("#gCanal").value=f.canal||"";$("#gCons").value=f.consultor||"";
   $("#gUf").value=f.uf||ufDe(f.regiao);$("#gCid").value=f.cidade||"";
@@ -1105,7 +1121,7 @@ $("#gOk").addEventListener("click",function(){
   var it=items.find(function(x){return x.id===frId});if(!it)return;
   var uf=$("#gUf").value,old=it.fr||{};
   var f={nome:$("#gNome").value.trim(),canal:$("#gCanal").value,consultor:$("#gCons").value.trim(),uf:uf,cidade:$("#gCid").value.trim(),regiao:uf?"":(old.regiao||""),telefone:$("#gTel").value.trim(),sap:$("#gSap").value.trim(),loja:$("#gLoja").value.trim()};
-  if(!f.nome){$("#gErr").textContent="Informe o nome do franqueado.";return;}
+  if(!f.nome){$("#gErr").style.color="";$("#gErr").textContent="Informe o nome do franqueado.";return;}
   it.fr=f;save(it);$("#dlgF").close();
 });
 $("#gRm").addEventListener("click",function(){
