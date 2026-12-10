@@ -270,7 +270,7 @@ setTimeout(fechar,2800);
     <div id="sCsvBox" hidden><textarea id="sCsv" rows="5" readonly></textarea><div class="acts"><button class="l" id="sCsvCp">Copiar conteúdo</button></div></div>
   </div></details>
   <div class="mu" id="sMsg" role="status" style="margin-top:10px"></div>
-  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 10/12/2026 · 14h</div>
+  <div class="mu" style="margin-top:6px;font-size:12px">Versão do app: 10/12/2026 · 15h</div>
   <div class="acts" style="margin-top:14px"><button class="p" id="sOk">Salvar configurações</button><button id="sNo">Fechar</button></div>
 </dialog>
 
@@ -995,6 +995,7 @@ function ctBox(it){
 function selo(it){
   function b(c,t){return h("span",{class:"bd"+(c?" "+c:""),text:t});}
   if(it.status==="Concluída")return aguardaFat(it)?b("due","Aguardando faturamento"):b("ok",brl(it.valorVenda));
+  if(it.status==="Pré-venda concluída")return temVal(it)?b("ok",brl(it.valorVenda)):b("due","Aguardando faturamento");
   var a=atraso(it);
   if(it.status==="Em follow-up"){
     var p=passoAtual(it);if(!p)return null;
